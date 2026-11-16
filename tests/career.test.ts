@@ -126,7 +126,10 @@ describe('progression', () => {
     const gained = addXp(record, xpForLevel(4));
     expect(gained).toBe(3);
     expect(record.attributePoints).toBe(3 * CONFIG.career.attributePointsPerLevel);
-    expect(record.skillPoints).toBe(3 * CONFIG.career.skillPointsPerLevel);
+    // The debut's level-up adds its one-off skill point (X2).
+    expect(record.skillPoints).toBe(
+      3 * CONFIG.career.skillPointsPerLevel + CONFIG.career.debutSkillPoints,
+    );
   });
   it('charges more for attributes at and beyond the age-adjusted soft cap', () => {
     const world = clone(career);

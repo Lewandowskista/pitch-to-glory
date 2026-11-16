@@ -14,6 +14,7 @@ import {
   attributeValue,
   curveXpToNext,
   levelForXp,
+  xpForLevel,
   xpToNext,
 } from '../src/engine/career/progression';
 import { overallRating } from '../src/engine/strength';
@@ -50,10 +51,12 @@ describe('the early level ramp', () => {
     expect(xpToNext(1)).toBe(CONFIG.career.levelXpRamp[0]);
     // A 90-minute debut against the weakest opposition earns more than the first step.
     expect(xpToNext(1)).toBeLessThanOrEqual(36);
-    for (let level = 1; level < 12; level++)
-      expect(xpToNext(level + 1)).toBeGreaterThanOrEqual(xpToNext(level));
-    expect(xpToNext(CONFIG.career.levelXpRamp.length + 1)).toBe(
+    // After the ramp the long curve, with a tapering surcharge until the catch-up level.
+    expect(xpToNext(CONFIG.career.levelXpRamp.length + 1)).toBeGreaterThan(
       curveXpToNext(CONFIG.career.levelXpRamp.length + 1),
+    );
+    expect(xpToNext(CONFIG.career.levelXpCatchUp + 1)).toBe(
+      curveXpToNext(CONFIG.career.levelXpCatchUp + 1),
     );
     expect(levelForXp(4500)).toBeGreaterThanOrEqual(10);
   });
@@ -67,6 +70,64 @@ describe('the early level ramp', () => {
     expect(gained).toBe(2);
     expect(old.career!.levelXp).toBe(xpToNext(1) + xpToNext(2));
     expect(old.career!.attributePoints).toBe(2 * CONFIG.career.attributePointsPerLevel);
+    expect(old.career!.skillPoints).toBe(2 + CONFIG.career.debutSkillPoints);
+    // Mid-level on the old curve after the ramp too: more into the level than the old step.
+    const later = clone(base);
+    later.career!.level = 12;
+    later.career!.levelXp = 6000;
+    later.career!.xp = 6000 + curveXpToNext(12) - 1;
+    later.career!.attributePoints = 0;
+    later.career!.skillPoints = 0;
+    expect(() => validateWorld(clone(later))).not.toThrow();
+  });
+});
+
+describe('career totals with the ramp', () => {
+  /** Total XP for a level on the long curve alone (the curve before X2). */
+  const oldTotal = (level: number) => {
+    let total = 0;
+    for (let current = 1; current < level; current++) total += curveXpToNext(current);
+    return total;
+  };
+  it('pays the ramp back by level 21, so a career ends with the same levels and points', () => {
+    const { levelXpCatchUp } = CONFIG.career;
+    for (const level of [levelXpCatchUp + 1, 30, 50, 82, CONFIG.career.maximumLevel])
+      expect(xpForLevel(level), `level ${level}`).toBe(oldTotal(level));
+    // On the way: ahead early, within 1% by level 20.
+    expect(xpForLevel(10)).toBeLessThan(oldTotal(10));
+    expect(Math.abs(xpForLevel(20) - oldTotal(20)) / oldTotal(20)).toBeLessThan(0.01);
+    // Same XP, same level from there: the same attribute and skill points.
+    for (const xp of [12_148, 20_000, 60_000, 100_000, 149_082])
+      expect(levelForXp(xp)).toBe(
+        (() => {
+          let level = 1;
+          while (level < CONFIG.career.maximumLevel && oldTotal(level + 1) <= xp) level++;
+          return level;
+        })(),
+      );
+  });
+  it('keeps every step rising after the ramp', () => {
+    for (let level = CONFIG.career.levelXpRamp.length; level < 40; level++)
+      expect(xpToNext(level + 1)).toBeGreaterThanOrEqual(xpToNext(level));
+  });
+});
+
+describe('the debut skill point', () => {
+  it('comes once, with the first level-up, and buys a tier-1 skill', () => {
+    const record = structuredClone(base.career!);
+    record.skillPoints = 0;
+    expect(addXp(record, xpToNext(1))).toBe(1);
+    expect(record.skillPoints).toBe(
+      CONFIG.career.skillPointsPerLevel + CONFIG.career.debutSkillPoints,
+    );
+    expect(record.skillPoints).toBeGreaterThanOrEqual(2);
+    addXp(record, xpToNext(2));
+    expect(record.skillPoints).toBe(
+      2 * CONFIG.career.skillPointsPerLevel + CONFIG.career.debutSkillPoints,
+    );
+    const world = clone(base);
+    world.career = record;
+    expect(() => validateWorld(clone(world))).not.toThrow();
   });
 });
 

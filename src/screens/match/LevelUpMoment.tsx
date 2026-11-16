@@ -9,6 +9,7 @@ import { audio } from '../../audio';
 import { haptic } from '../../ui/haptics';
 import { growthText as g } from '../../i18n/growth';
 import { applyCoachPlan } from './GrowthBeat';
+import { cx } from '../../ui/kit/cx';
 
 /** Level-ups this device has shown, kept so a reopened app never shows one again. */
 const SEEN_LIMIT = 30;
@@ -79,6 +80,8 @@ export function LevelUpMoment({
   }, [shown]);
   if (!open) return null;
   const level = outcome.previousLevel + outcome.levelsGained;
+  // The first level-up of a career, with a skill to pick (its debut skill point, X2).
+  const debut = outcome.previousLevel === 1 && skillPoints > 0;
   const close = () => setOpen(false);
   return (
     <dialog
@@ -179,14 +182,27 @@ export function LevelUpMoment({
             </div>
           )}
           <div className="relative flex flex-wrap justify-center gap-2">
+            {debut && (
+              // The debut's level-up leads to the first skill (its extra point pays for it).
+              <Link
+                ref={(node) => {
+                  if (node) first.current = node;
+                }}
+                className="match-level-up-link is-solid"
+                to="/career/skills"
+                data-testid="level-up-first-skill"
+              >
+                {g.beat.firstSkill}
+              </Link>
+            )}
             {points > 0 && (
               // The Coach's plan, pre-selected: one tap spends the points (X2).
               <button
                 type="button"
                 ref={(node) => {
-                  if (node) first.current = node;
+                  if (node && !debut) first.current = node;
                 }}
-                className="match-level-up-link is-solid"
+                className={cx('match-level-up-link', !debut && 'is-solid')}
                 onClick={() => {
                   applyCoachPlan();
                   close();
@@ -200,7 +216,7 @@ export function LevelUpMoment({
                 {g.beat.customise}
               </Link>
             )}
-            {skillPoints > 0 && (
+            {skillPoints > 0 && !debut && (
               <Link
                 ref={(node) => {
                   if (node && !points) first.current = node;

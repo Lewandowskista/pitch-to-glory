@@ -251,8 +251,10 @@ test('a level-up is a moment of its own, shown once and keyboard-operable', asyn
   const bar = await page.locator('.match-whats-next').boundingBox();
   const card = await moment.boundingBox();
   expect(card!.y + card!.height).toBeLessThanOrEqual(bar!.y + 1);
-  // Focus starts on the Coach's plan (one tap spends the points) and stays inside the moment.
-  const spend = moment.getByRole('button', { name: 'Coach’s plan' });
+  // The debut's level-up leads to the first skill (its extra point pays for one); focus starts
+  // there and stays inside the moment. The Coach's plan follows.
+  await expect(moment.getByRole('button', { name: 'Coach’s plan' })).toBeVisible();
+  const spend = moment.getByRole('link', { name: 'Pick your first skill' });
   await expect(spend).toBeFocused();
   for (let press = 0; press < 4; press++) {
     await page.keyboard.press('Tab');

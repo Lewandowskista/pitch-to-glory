@@ -939,6 +939,15 @@ export const CONFIG = {
     levelXpGrowth: 1.02,
     levelXpRamp: [30, 200, 320, 420, 480] as readonly number[],
     /**
+     * The ramp's saving is paid back over the levels after it, up to `levelXpCatchUp`: each
+     * step costs extra in proportion to (catch-up level + 1 − its level), so the surcharge
+     * tapers to nothing and the total XP for level `levelXpCatchUp + 1` (and every level after)
+     * equals the long curve's exactly. A career ends with the same levels and points.
+     */
+    levelXpCatchUp: 20,
+    /** One extra skill point at the first level-up (the debut), so a tier-1 skill is picked at once. */
+    debutSkillPoints: 1,
+    /**
      * The player card (release 1.0, X2, `career/card.ts`): the tier an overall reaches —
      * Bronze below `silver`, then Silver, Gold, Elite and Icon. The squad status ladder reads
      * the contract role, the captaincy and, for Star, the best overall in the squad; Legend

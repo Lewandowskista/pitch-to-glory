@@ -17,7 +17,36 @@ const C = CONFIG.career;
 
 /** XP needed to go from `level` to `level + 1`. */
 export function xpToNext(level: number): number {
-  return C.levelXpRamp[level - 1] ?? curveXpToNext(level);
+  return C.levelXpRamp[level - 1] ?? curveXpToNext(level) + catchUp(level);
+}
+/**
+ * The surcharge on a level after the early ramp (X2): the ramp's saving against the long
+ * curve, shared over the levels up to `levelXpCatchUp` with weights tapering to one. Totals
+ * from level `levelXpCatchUp + 1` match the curve.
+ */
+const CATCH_UP: readonly number[] = (() => {
+  const first = C.levelXpRamp.length + 1;
+  const last = C.levelXpCatchUp;
+  let saving = 0;
+  for (let level = 1; level < first; level++)
+    saving += curveXpToNext(level) - C.levelXpRamp[level - 1]!;
+  const weights = Array.from(
+    { length: last - first + 1 },
+    (_, index) => last + 1 - (first + index),
+  );
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const extra = weights.map((weight) => Math.floor((saving * weight) / total));
+  // The rounding remainder, one XP each to the first levels, keeps the steps rising.
+  for (
+    let left = saving - extra.reduce((sum, value) => sum + value, 0), index = 0;
+    left > 0;
+    left--
+  )
+    extra[index++]! += 1;
+  return extra;
+})();
+function catchUp(level: number): number {
+  return CATCH_UP[level - C.levelXpRamp.length - 1] ?? 0;
 }
 /** The step on the long curve alone, without the early ramp (saves from before X2 climbed it). */
 export function curveXpToNext(level: number): number {
@@ -174,5 +203,8 @@ export function addXp(career: Career, xp: number): number {
   const gained = career.level - before;
   career.attributePoints += gained * C.attributePointsPerLevel;
   career.skillPoints += gained * C.skillPointsPerLevel;
+  // The debut's level-up (from level 1, which a career never returns to): one extra skill
+  // point, so a tier-1 skill can be picked right after the first match. Once per career.
+  if (before === 1 && gained > 0) career.skillPoints += C.debutSkillPoints;
   return gained;
 }

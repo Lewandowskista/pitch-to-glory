@@ -41,7 +41,11 @@ function cheapestXpForLevel(level: number): number {
   const { base, growth } = CONFIG.career.legacyLevelCurve;
   let total = 0;
   for (let current = 1; current < level; current++)
-    total += Math.min(Math.round(base * growth ** (current - 1)), xpToNext(current));
+    total += Math.min(
+      Math.round(base * growth ** (current - 1)),
+      xpToNext(current),
+      curveXpToNext(current),
+    );
   return total;
 }
 export function validateCareer(w: Record<string, unknown>): void {
@@ -75,7 +79,8 @@ export function validateCareer(w: Record<string, unknown>): void {
   number(
     career.skillPoints,
     0,
-    (Number(career.level) - 1) * CONFIG.career.skillPointsPerLevel,
+    (Number(career.level) - 1) * CONFIG.career.skillPointsPerLevel +
+      (Number(career.level) > 1 ? CONFIG.career.debutSkillPoints : 0),
     true,
   );
   const skills = ids(career.skills, 80);

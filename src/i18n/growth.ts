@@ -78,6 +78,7 @@ const growthTextEn = {
     planDone: 'Points spent: overall {from} → {to}',
     planNothing: 'Nothing affordable to raise right now',
     customise: 'Customise',
+    firstSkill: 'Pick your first skill',
     nextMatch: 'Next match',
     needsYou: plurals({ one: '1 thing needs you', other: '{count} things need you' }),
   },
