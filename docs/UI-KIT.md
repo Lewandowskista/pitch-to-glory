@@ -263,3 +263,47 @@ barrel. They replace the "Switch" and "radio cards" rows of the artboard map abo
   `children` (the option's picture, hidden from assistive technology). A card-sized label with
   a visible native radio, the accent outline and tint when chosen. Group in a `<fieldset>`
   with a `<legend>`.
+
+## Motion (X5a)
+
+The motion tokens of docs/EXPERIENCE-REDESIGN-1.0.md §5, in `src/styles/tokens.css`
+(`--motion-*`, `--ease-*`, Tailwind `ease-*` utilities) and, for code, `src/ui/motion.ts`
+(`MOTION`, `EASE`, `staggerDelay`, `countDuration`, `easeOutCubic`); `tests/feel.test.tsx`
+keeps the two equal. Transform and opacity only; nothing animates layout or a shadow.
+
+- **Press**: `src/ui/press.ts` (installed once by the shell) marks the pressed element
+  `data-press="down"` on pointerdown, Space or Enter, and base.css scales it to 0.96 within one
+  frame (`--motion-press`, 80 ms), 0.985 and a touch darker for targets wider than 240 px; the
+  release springs back over `--motion-release`. Every button, link, tab, radio, switch and
+  option presses; opt out with `data-press="none"`. Disabled controls never press. Don't add
+  your own `active:scale-*`.
+- **Enter**: `.motion-enter` (fade and an 8 px rise over 220 ms, emphasized decelerate). Pages
+  and the More sheet use the same tokens. **Lists**: `.motion-list` on the list staggers its
+  items 35 ms apart, the sixth and later together (the hub's priorities).
+- **Numbers**: `CountUp` (`value`, `from` for a roll-up, `xp` for the 1,000 ms count, `format`)
+  counts ease-out-cubic over 700 ms; assistive technology reads only the final value.
+- **Bars**: `BarFill` (`fraction`, `from`, `stretch` for gradients) inside a track with
+  `overflow-hidden` moves by transform over `--motion-fill` (800 ms). `Meter` and the profile's
+  XP bar use it.
+- **Below the fold**: `.cv-below` (`content-visibility: auto`) on long pages' lower sections
+  (hub, profile), so a page arrives in one short frame.
+- **Reduced motion** (system or the in-game switch): presses change colour only, entrances and
+  lists fade within 150 ms, numbers jump to their value, bars move without animating.
+
+## Feel (X5a)
+
+- **Every tap answers within a frame**: heavy work after a tap runs in `afterNextPaint`
+  (`src/ui/afterPaint.ts`), so the press and any busy label paint first (the tab bar, the
+  career tabs and Prepare match do this). The bottom tab bar lights the tapped tab at once.
+- **Haptics**: `haptic(kind)` from `src/ui/haptics.ts` (`selection`, `confirm`, `success`,
+  `failure`, `goal`, `level-up`), through the platform adapter, behind the device's own
+  Vibration setting (Settings, shown only where the device can vibrate; iOS web has none).
+  Tabs, radios and switches buzz on selection; the match feels a decision, an outcome, the
+  team's goal and a level-up.
+- **Sound cues**: the match plays a crowd swell when a chain builds, a tick for a decision and
+  a success or failure sting with the outcome beat (`src/screens/match/useMatchAudio.ts`); the
+  audio engine starts after the unlocking tap has painted.
+- **Perceived speed**: the hub shows a cached summary of its first card (`hubSummary.ts`, a
+  device record per slot) while a save loads, and fetches Matchday's code and the clip renderer
+  while it is idle (`prefetchMatchday.ts`). Framer Motion's features load when the page is
+  idle or at the first tap, so no first screen waits for them.
