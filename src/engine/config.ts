@@ -930,9 +930,28 @@ export const CONFIG = {
       },
       grades: { 'A+': 90, A: 78, B: 64, C: 50, D: 36 },
     },
-    /** XP needed from level n to n + 1 is levelXpBase × levelXpGrowth^(n − 1). */
+    /**
+     * XP needed from level n to n + 1 is levelXpBase × levelXpGrowth^(n − 1), except the first
+     * levels, which cost `levelXpRamp[n − 1]` (release 1.0, X2): level 2 after the debut, early
+     * levels every two or three matches, then the curve (prime levels every five or six).
+     */
     levelXpBase: 500,
     levelXpGrowth: 1.02,
+    levelXpRamp: [30, 200, 320, 420, 480] as readonly number[],
+    /**
+     * The player card (release 1.0, X2, `career/card.ts`): the tier an overall reaches —
+     * Bronze below `silver`, then Silver, Gold, Elite and Icon. The squad status ladder reads
+     * the contract role, the captaincy and, for Star, the best overall in the squad; Legend
+     * takes a testimonial from the club.
+     */
+    card: {
+      tiers: { silver: 55, gold: 70, elite: 80, icon: 88 },
+      /** The hub's next milestone: a tier within `tierWindow` overall points comes first. */
+      tierWindow: 3,
+      /** Season targets in steps of `statStep` (goals, assists or clean sheets), within `statWindow`. */
+      statStep: 5,
+      statWindow: 2,
+    },
     maximumLevel: 99,
     attributePointsPerLevel: 5,
     /** Careers saved before schema 17 earned this many a level and climbed this curve;

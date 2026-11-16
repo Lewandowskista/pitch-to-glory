@@ -11,7 +11,7 @@ import type {
 } from '../model/domain';
 import { CONFIG } from '../engine/config';
 import { ARCHETYPE_BY_ID, SKILL_BY_ID } from '../engine/career/catalogue';
-import { trainableAttributes, xpToNext } from '../engine/career/progression';
+import { curveXpToNext, trainableAttributes, xpToNext } from '../engine/career/progression';
 import { validFocus } from '../engine/career/training';
 import { AMBITION_IDS } from '../engine/career/honours/ambitionIds';
 import { STORY_CHOICES } from '../engine/career/stories/storyChoices';
@@ -63,7 +63,10 @@ export function validateCareer(w: Record<string, unknown>): void {
   if (career.chainDrought !== undefined) number(career.chainDrought, 0, 10000, true);
   requireValue(
     career.level === CONFIG.career.maximumLevel ||
-      Number(career.xp) - Number(career.levelXp) < xpToNext(Number(career.level)),
+      // A career saved before the early ramp (X2) may hold more than the ramp's step: it
+      // takes those levels at its next XP.
+      Number(career.xp) - Number(career.levelXp) <
+        Math.max(xpToNext(Number(career.level)), curveXpToNext(Number(career.level))),
   );
   const earned =
     (Number(career.level) - 1) *

@@ -17,6 +17,10 @@ const C = CONFIG.career;
 
 /** XP needed to go from `level` to `level + 1`. */
 export function xpToNext(level: number): number {
+  return C.levelXpRamp[level - 1] ?? curveXpToNext(level);
+}
+/** The step on the long curve alone, without the early ramp (saves from before X2 climbed it). */
+export function curveXpToNext(level: number): number {
   return Math.round(C.levelXpBase * C.levelXpGrowth ** (level - 1));
 }
 /** Total XP at which `level` is reached (level 1 starts at 0). */
