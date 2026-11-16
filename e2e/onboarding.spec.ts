@@ -46,7 +46,7 @@ test('guides the first week and the first match, and replays from Settings', asy
   const tour = page.getByRole('dialog', { name: 'Your first fixture' });
   // The hub and the tour load lazily after the save: slower on CI runners.
   await expect(tour).toBeVisible({ timeout: 30000 });
-  await expect(tour).toContainText('Step 1 of 7');
+  await expect(tour).toContainText('Step 1 of 5');
   await expect(page.getByRole('heading', { name: 'Your first fixture' })).toBeFocused();
   await expect(page.locator('[data-tour="next-match"]')).toHaveAttribute('data-tour-active', '');
   await page.getByTestId('tutorial').getByRole('button', { name: 'Next' }).click();
@@ -73,9 +73,7 @@ test('guides the first week and the first match, and replays from Settings', asy
   for (const title of [
     'What needs you',
     'Your footballer',
-    'Training',
     'Everything else',
-    'Messages',
     'Ready for your debut?',
   ]) {
     await page.getByTestId('tutorial').getByRole('button', { name: 'Next' }).click();

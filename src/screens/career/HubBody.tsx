@@ -725,7 +725,7 @@ function NextMatch({
               {c.hub.simulateMatch}
             </ButtonLink>
           )}
-          {!complete && !session && !awaitingRecovery && !pending && (
+          {!complete && !session && !awaitingRecovery && (
             <button
               type="button"
               className="inline-flex min-h-11 items-center rounded-control px-2 text-sm font-semibold text-hero-ink underline underline-offset-4 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"

@@ -85,10 +85,10 @@ test('creates a career, plays matchdays, develops the player and restores the hu
   await page.getByRole('radio', { name: /^Finisher/ }).check({ force: true });
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
-  // World: build a new world in the worker.
-  await page.getByLabel('World seed', { exact: true }).fill('career-browser');
-  await page.getByRole('button', { name: 'Build world', exact: true }).click();
+  // World: the default world built in the worker as the wizard opened (quick start, X4);
+  // another seed waits under Advanced.
   await expect(page.getByText(/World ready: 959 clubs/)).toBeVisible({ timeout: 60000 });
+  await expect(page.getByLabel('World seed', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // Trial offers.
@@ -131,7 +131,7 @@ test('creates a career, plays matchdays, develops the player and restores the hu
     levelled = await page.getByTestId('level-up').isVisible();
     if (levelled) break;
     // A second fixture the same week (a cup tie) comes first; otherwise the week moves on.
-    const next = page.getByRole('button', { name: 'Your next fixture', exact: true });
+    const next = page.getByRole('button', { name: 'Next match', exact: true });
     if (await next.isVisible()) await next.click();
     else await untilMatchday(page, kickoff(page));
     await expect(kickoff(page)).toBeVisible({ timeout: 120000 });
@@ -140,7 +140,7 @@ test('creates a career, plays matchdays, develops the player and restores the hu
   await expect(page.getByTestId('level-up')).toContainText('Level up!');
 
   // Allocate an attribute point.
-  await page.getByTestId('level-up').getByRole('link', { name: 'Spend points' }).click();
+  await page.getByTestId('level-up').getByRole('link', { name: 'Customise' }).click();
   await expect(page).toHaveURL(/\/career\/profile/);
   const points = page.getByTestId('attribute-points');
   const before = Number(await points.textContent());

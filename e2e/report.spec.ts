@@ -179,7 +179,7 @@ test('the report keeps one layout, leads with the result and recaps every moment
   await expect(page.getByRole('heading', { name: 'Your match report', exact: true })).toBeVisible();
 
   await firstScreen(page);
-  const next = page.getByRole('button', { name: /Continue to next matchday|Your next fixture/ });
+  const next = page.getByRole('button', { name: 'Next match', exact: true });
   await expect(next).toBeVisible();
   // The bar stays in view however far the report scrolls.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
@@ -251,8 +251,8 @@ test('a level-up is a moment of its own, shown once and keyboard-operable', asyn
   const bar = await page.locator('.match-whats-next').boundingBox();
   const card = await moment.boundingBox();
   expect(card!.y + card!.height).toBeLessThanOrEqual(bar!.y + 1);
-  // Focus starts on the way to spend the points and stays inside the moment.
-  const spend = moment.getByRole('link', { name: 'Spend points' });
+  // Focus starts on the Coach's plan (one tap spends the points) and stays inside the moment.
+  const spend = moment.getByRole('button', { name: 'Coach’s plan' });
   await expect(spend).toBeFocused();
   for (let press = 0; press < 4; press++) {
     await page.keyboard.press('Tab');
@@ -285,13 +285,13 @@ test('a level-up is a moment of its own, shown once and keyboard-operable', asyn
   await page.waitForTimeout(500);
   await expect(moment).toHaveCount(0);
   // Reopening the app shows the same report, without the level-up again, and the bottom bar
-  // marks Overview (Matchday's home), never More.
+  // marks Home (Matchday's home), never More.
   await page.reload();
   await expect(report).toBeVisible({ timeout: 30000 });
   await page.waitForTimeout(800);
   await expect(moment).toHaveCount(0);
   const bottom = page.locator('.bottom-nav');
-  await expect(bottom.locator('[aria-current="page"]')).toContainText('Overview');
+  await expect(bottom.locator('[aria-current="page"]')).toContainText('Home');
   await expect(bottom.getByRole('button', { name: 'More' })).not.toHaveClass(/active/);
 });
 
@@ -301,7 +301,7 @@ test('a report kept on the device is cleared once the week moves on', async ({ p
   await importAndBrief(page, 'report-stale');
   await page.getByRole('button', { name: 'Simulate' }).click();
   await expect(page.getByTestId('career-xp')).toContainText('XP earned', { timeout: 60000 });
-  const next = page.getByRole('button', { name: /Continue to next matchday|Your next fixture/ });
+  const next = page.getByRole('button', { name: 'Next match', exact: true });
   await expect(next).toBeEnabled({ timeout: 60000 });
   await next.click();
   await expect(page.getByTestId('match-report')).toHaveCount(0, { timeout: 60000 });

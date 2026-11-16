@@ -304,7 +304,7 @@ test('plays an international window match, then has the rest simulated', async (
   await recordedReport(page);
 
   // The second match waits; the player has it simulated with the week instead.
-  await page.getByRole('button', { name: 'Your next fixture', exact: true }).click();
+  await page.getByRole('button', { name: 'Next match', exact: true }).click();
   await expect(page.getByTestId('window-fixture')).toContainText('Match 2 of 2');
   await page.getByRole('button', { name: 'Simulate the window', exact: true }).click();
   await expect(page.getByTestId('window-fixture')).toHaveCount(0);

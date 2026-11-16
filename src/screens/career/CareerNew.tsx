@@ -45,6 +45,8 @@ import { POSITIONS } from './selectors';
 import { track } from '../../analytics';
 import { platform } from '../../platform';
 
+/** The world every quick start builds; Advanced takes another seed. */
+const DEFAULT_SEED = 'pitch-to-glory';
 const STEPS = ['identity', 'appearance', 'position', 'world', 'trial', 'confirm'] as const;
 type Step = (typeof STEPS)[number];
 const [MIN_AGE, MAX_AGE] = CONFIG.career.start.ageRange;
@@ -78,7 +80,7 @@ const defaultDraft = (): WizardDraft => ({
   avatarRoll: 0,
   position: 'ST',
   archetype: 'finisher',
-  seed: 'pitch-to-glory',
+  seed: DEFAULT_SEED,
   clubId: null,
   saveSlot: null,
   parentLegacyId: null,
@@ -150,6 +152,15 @@ export default function CareerNew() {
       return next;
     });
   const usable = world && !world.career ? world : null;
+  // Quick start (release 1.0, X4 / 6.1): the default world builds in the worker as the wizard
+  // opens, so it is ready by the trial step. Never over a loaded world or a save being opened.
+  const autoBuilt = useRef(false);
+  useEffect(() => {
+    if (autoBuilt.current || waiting || savedSlot || world || job) return;
+    autoBuilt.current = true;
+    void startWorldJob('generate', { seed: draft.seed.trim() || DEFAULT_SEED });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when nothing is loaded
+  }, [waiting, savedSlot, world, job]);
   const parent = usable?.legacies.find(
     (legacy) => legacy.id === draft.parentLegacyId && !legacy.childPlayerId,
   );
@@ -1172,13 +1183,18 @@ function WorldStep({ draft, update }: StepProps) {
           {c.wizard.careerLoaded}
         </p>
       )}
-      <section
+      {/* The seed is an advanced choice (6.1): the default world builds by itself. */}
+      <details
+        open={!usable && !job}
         aria-labelledby="wizard-new-world"
-        className="flex flex-col gap-2.5 rounded-panel border border-line px-[1.375rem] py-5"
+        className="flex flex-col gap-2.5 rounded-panel border border-line px-[1.375rem] py-5 [&[open]>summary]:mb-2.5"
       >
-        <h3 id="wizard-new-world" className="text-base font-extrabold">
-          {usable ? c.wizard.rebuild : c.wizard.generate}
-        </h3>
+        <summary
+          id="wizard-new-world"
+          className="min-h-11 cursor-pointer content-center text-base font-extrabold"
+        >
+          {usable ? c.wizard.advanced : c.wizard.generate}
+        </summary>
         <p className="text-muted">{c.wizard.generateBody}</p>
         {world &&
           (active ? (
@@ -1190,10 +1206,16 @@ function WorldStep({ draft, update }: StepProps) {
               {c.wizard.replaceNote}
             </p>
           ) : (
-            <p className="flex items-start gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5 text-[0.8125rem] font-bold text-danger">
-              <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0" />
-              {c.wizard.unsavedLoss}
-            </p>
+            // Only a world with progress has anything to lose (a fresh one does not).
+            Object.keys(world.results).length > 0 && (
+              <p
+                role="note"
+                className="flex items-start gap-2 rounded-control bg-art-blue px-3 py-2.5 text-[0.8125rem] font-semibold text-info"
+              >
+                <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
+                {c.wizard.unsavedLoss}
+              </p>
+            )
           ))}
         <label htmlFor="career-world-seed" className="mt-1.5 block text-[0.8125rem] font-bold">
           {c.wizard.seed}
@@ -1222,7 +1244,7 @@ function WorldStep({ draft, update }: StepProps) {
             {usable ? c.wizard.rebuild : c.wizard.build}
           </Button>
         </div>
-      </section>
+      </details>
       <JobProgress />
       {error && !job && <StatusLine tone="error">{errorText(error)}</StatusLine>}
       {!usable && !job && <p className="text-muted">{c.wizard.worldNeeded}</p>}

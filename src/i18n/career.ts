@@ -149,6 +149,7 @@ const careerTextEn = {
     useLoadedBody: 'Season {season}, week {week}. Your career is added to this world.',
     useLoadedSaved: 'It autosaves to slot {slot}.',
     generate: 'Create a new world',
+    advanced: 'Advanced: build from another seed',
     generateBody:
       'Generate six countries, their clubs and players from a seed. The same seed always builds the same world.',
     replaceNote:

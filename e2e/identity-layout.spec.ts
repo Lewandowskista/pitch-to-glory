@@ -40,7 +40,7 @@ import { format } from '../src/i18n';
  * Phase 6.8 empties KNOWN_U1, which makes this the guard for every identity surface.
  */
 const KNOWN_U1 = new Set<string>([
-  // Review U1: the name wraps inside "Featherstonehaugh" (CareerProfile.tsx, HubBody.tsx).
+  // Review U1: the name wraps inside "Featherstonehaugh" (CareerProfile.tsx, growthUi.tsx).
   'profile hero',
   'hub player card',
   // Found by this spec: the save name ("{player} — career") splits at 768px (ui/Shell.tsx).
@@ -197,7 +197,7 @@ test('long player, club and competition names never break inside a word', async 
   await expect(page.getByRole('heading', { name: PLAYER })).toBeVisible({ timeout: 60000 });
 
   // The career pages that name the player and the club.
-  await check('hub player card', '[aria-labelledby="player-card-heading"]');
+  await check('hub player card', '[aria-labelledby="growth-heading"]');
   // The sidebar is a wide-screen element; narrower layouts show the bottom bar instead.
   await check('sidebar save card', '.local-save');
   await openCareerPage(page, 'Profile');

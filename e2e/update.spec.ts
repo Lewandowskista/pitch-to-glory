@@ -111,7 +111,7 @@ test('an update reaches a saved career, keeps it and works offline', async ({
       .setInputFiles(save);
     await expect(page.locator('.notice')).toHaveText('Save imported.', { timeout: 60000 });
     await page.goto(`${origin}/career?save=1`);
-    await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({ timeout: 30000 });
     // The old build's service worker controls the page.
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {
       timeout: 30000,
@@ -140,13 +140,13 @@ test('an update reaches a saved career, keeps it and works offline', async ({
     await expect
       .poll(() => page.locator('link[rel="canonical"]').getAttribute('href'), { timeout: 60000 })
       .not.toBe(oldCanonical);
-    await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({ timeout: 30000 });
     expect(await week(page)).toBe(before);
 
     // Offline: the new build and the career load from the device, and the match is playable.
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({ timeout: 30000 });
     expect(await week(page)).toBe(before);
     await page.getByRole('link', { name: 'Play matchday' }).click();
     await careerPreMatch(page);

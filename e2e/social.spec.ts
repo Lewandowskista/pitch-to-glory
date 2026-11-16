@@ -81,12 +81,10 @@ test('answers the press, reads club life and compares with the rival', async ({
     timeout: 60000,
   });
 
-  // The hub's press room leads to the waiting question.
+  // Needs you on the hub leads to the waiting question (X4).
   await page.goto('/career?save=1');
-  const press = page.getByRole('region', { name: 'Press room' });
-  // The question names the rival, in one of its wordings.
-  await expect(press.getByText(new RegExp(rival))).toBeVisible();
-  await press.getByRole('link', { name: 'Answer now' }).click();
+  const needs = page.getByRole('region', { name: 'Needs you' });
+  await needs.getByRole('link', { name: /^Answer / }).click();
   await expect(page).toHaveURL(/\/career\/media/);
 
   // Each answer shows its effects; the number key 2 picks the provocative one.

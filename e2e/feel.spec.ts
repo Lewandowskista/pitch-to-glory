@@ -92,14 +92,14 @@ test('every kind of tappable element answers a press', async ({ page }) => {
   test.setTimeout(180000);
   await importCareer(page);
   await page.goto('/career?save=1');
-  await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({ timeout: 60000 });
   const kinds: [string, () => Locator][] = [
     ['link styled as a button', () => page.getByRole('link', { name: 'Play matchday' })],
     [
       'bottom tab bar item',
       () => page.locator('.bottom-nav').getByRole('link', { name: /^Player/ }),
     ],
-    ['page tab', () => careerTabs(page, 'Overview').getByRole('link', { name: 'Calendar' })],
+    ['page tab', () => careerTabs(page, 'Home').getByRole('link', { name: 'Calendar' })],
     ['icon button', () => page.locator('.header-settings')],
     ['card row link', () => page.locator('main a.text-button').first()],
   ];
@@ -236,7 +236,7 @@ test('taps paint within 100 ms on the phone profile', async ({ browser, browserN
   });
   await importCareer(page);
   await page.goto('/career?save=1');
-  await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({ timeout: 60000 });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const bar = page.locator('.bottom-nav');
@@ -248,10 +248,10 @@ test('taps paint within 100 ms on the phone profile', async ({ browser, browserN
       'Training',
     ],
     ['+1 on the profile', () => page.locator('button[data-attribute]:not(:disabled)').first(), ''],
-    ['Overview tab bar', () => bar.getByRole('link', { name: /^Overview/ }), 'Career hub'],
+    ['Home tab bar', () => bar.getByRole('link', { name: /^Home/ }), 'Career hub'],
     [
       'Calendar page tab',
-      () => careerTabs(page, 'Overview').getByRole('link', { name: 'Calendar' }),
+      () => careerTabs(page, 'Home').getByRole('link', { name: 'Calendar' }),
       'Calendar',
     ],
   ];

@@ -73,7 +73,7 @@ const growthTextEn = {
     closest: '{attribute} {value} · {percent}% to {next}',
     overall: 'Overall {from} → {to}',
     tierUp: 'New card: {tier}',
-    plan: "Coach's plan",
+    plan: 'Coach’s plan',
     planHint: 'Spend your points where your overall gains most',
     planDone: 'Points spent: overall {from} → {to}',
     planNothing: 'Nothing affordable to raise right now',

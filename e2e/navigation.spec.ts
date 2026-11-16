@@ -14,15 +14,15 @@ import {
 } from './support';
 
 /**
- * Career navigation (Phase 3.1): five groups, page tabs that never move, a five-slot phone bar
+ * Career navigation (Phase 3.1; regrouped as Home, Player, Story, Club and More in X4): five groups, page tabs that never move, a five-slot phone bar
  * with a URL-backed More sheet, and every earlier route still reachable.
  */
 const GROUPS: [string, string[]][] = [
-  ['Overview', ['Hub', 'Calendar', 'Inbox']],
-  ['Player', ['Profile', 'Skills', 'Training', 'National team']],
-  ['Club', ['Club life', 'Transfers', 'Agent']],
-  ['Life', ['Media', 'Rival', 'Lifestyle', 'Wardrobe']],
-  ['History', ['Trophies', 'Chronicle', 'Moments', 'Legacy']],
+  ['Home', ['Hub', 'Calendar']],
+  ['Player', ['Profile', 'Skills', 'Training', 'Wardrobe', 'Rival']],
+  ['Story', ['Inbox', 'Media', 'Chronicle', 'Moments', 'Trophies']],
+  ['Club', ['Club life', 'Transfers', 'Agent', 'National team']],
+  ['More', ['Lifestyle', 'Legacy']],
 ];
 const ROUTES = [
   '/career',
@@ -88,7 +88,7 @@ test('the page tabs never move between career pages, and every page is reachable
   test.setTimeout(180000);
   await importCareer(page);
   await page.goto('/career?save=1');
-  await expect(careerTabs(page, 'Overview')).toBeVisible();
+  await expect(careerTabs(page, 'Home')).toBeVisible();
   const top = await tabsTop(page);
   for (const [group, pages] of GROUPS) {
     // The sidebar opens each group at its first page.
@@ -116,7 +116,7 @@ test('the page tabs never move between career pages, and every page is reachable
   // Browser history follows the tabs.
   await page.goBack();
   await expect(
-    careerTabs(page, 'History').getByRole('link', { name: 'Legacy' }),
+    careerTabs(page, 'More').getByRole('link', { name: 'Legacy' }),
   ).not.toHaveAttribute('aria-current', 'page');
 });
 
@@ -182,8 +182,8 @@ for (const fontScale of [1, 1.3])
     await expect(page).toHaveURL(/\/career\/skills/);
     // A destination replaces the sheet's entry: Back returns to where it was opened.
     await bar.getByRole('button', { name: 'More' }).click();
-    await sheet.getByRole('link', { name: 'Trophies' }).click();
-    await expect(page).toHaveURL(/\/career\/trophies/);
+    await sheet.getByRole('link', { name: 'Lifestyle' }).click();
+    await expect(page).toHaveURL(/\/career\/lifestyle/);
     await expect(bar.getByRole('button', { name: 'More' })).toHaveClass(/active/);
     await page.goBack();
     await expect(page).toHaveURL(/\/career\/skills/);

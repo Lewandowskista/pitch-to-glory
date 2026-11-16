@@ -228,13 +228,13 @@ test('negotiates a transfer from the inbox, hires an agent and survives a refres
   await page.goto('/career/inbox?save=1');
   await expect(page.getByRole('heading', { name: 'Inbox', exact: true })).toBeVisible();
   await expect(
-    careerTabs(page, 'Overview').getByRole('link', { name: /Inbox · 1 unread/ }),
+    careerTabs(page, 'Story').getByRole('link', { name: /Inbox · 1 unread/ }),
   ).toBeVisible();
   await page.getByRole('button', { name: new RegExp(`${buyer} agree a fee`) }).click();
   await expect(page.getByRole('heading', { name: `${buyer} agree a fee` })).toBeVisible();
   await expect(page.getByText(new RegExp(`${parent} accepted`))).toBeVisible();
   await expect(
-    careerTabs(page, 'Overview').getByRole('link', { name: 'Inbox', exact: true }),
+    careerTabs(page, 'Story').getByRole('link', { name: 'Inbox', exact: true }),
   ).toBeVisible();
 
   // Talks: a demand above the club's budget is met halfway, with the reason shown.

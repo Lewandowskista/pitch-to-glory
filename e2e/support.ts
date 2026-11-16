@@ -205,26 +205,26 @@ export async function settled(page: Page): Promise<void> {
 
 /** The career group each page tab belongs to (src/screens/career/navigation.ts). */
 const CAREER_GROUP: Record<string, string> = {
-  Hub: 'Overview',
-  Calendar: 'Overview',
-  Inbox: 'Overview',
+  Hub: 'Home',
+  Calendar: 'Home',
   Profile: 'Player',
   Skills: 'Player',
   Training: 'Player',
-  'National team': 'Player',
+  Wardrobe: 'Player',
+  Rival: 'Player',
+  Inbox: 'Story',
+  Media: 'Story',
+  Chronicle: 'Story',
+  Moments: 'Story',
+  Trophies: 'Story',
   'Club life': 'Club',
   Transfers: 'Club',
   Agent: 'Club',
-  Media: 'Life',
-  Rival: 'Life',
-  Lifestyle: 'Life',
-  Wardrobe: 'Life',
-  Trophies: 'History',
-  Chronicle: 'History',
-  Moments: 'History',
-  Legacy: 'History',
+  'National team': 'Club',
+  Lifestyle: 'More',
+  Legacy: 'More',
 };
-/** A career group's link; Overview's name also carries its unread count ("Overview, 2 unread"). */
+/** A career group's link; Story's name also carries its unread count ("Story, 2 unread"). */
 export const groupLinkName = (group: string) => new RegExp(`^${group}\\s*(,|$)`);
 /** The page tabs of the current career group, such as "Player pages". */
 export const careerTabs = (page: Page, group?: string) =>
@@ -244,7 +244,7 @@ export async function openCareerPage(page: Page, name: string): Promise<void> {
   if (!(await tabs.isVisible())) {
     const bar = page.locator('.bottom-nav');
     if (await bar.isVisible()) {
-      if (group === 'History') {
+      if (group === 'More') {
         await bar.getByRole('button', { name: 'More' }).click();
         await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name }).click();
         return;

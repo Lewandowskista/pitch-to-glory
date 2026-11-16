@@ -281,7 +281,7 @@ for (const fixture of FIXTURES)
         hubStarted = Date.now();
         hubReadyMs = await timed(async () => {
           await page.goto('/career?save=1');
-          await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({
+          await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({
             timeout: 120000,
           });
         });
@@ -295,19 +295,28 @@ for (const fixture of FIXTURES)
       const loading = await perf(page);
 
       // The agenda and a long inbox, through the page tabs.
-      const tabs = page.getByRole('navigation', { name: 'Overview pages' });
+      const tabs = page.getByRole('navigation', { name: 'Home pages' });
       const calendarMs = await timed(async () => {
         await tabs.getByRole('link', { name: 'Calendar' }).click();
         await expect(page.getByRole('tabpanel')).toBeVisible();
       });
       const inboxMs = await timed(async () => {
-        await tabs.getByRole('link', { name: /^Inbox/ }).click();
+        // The inbox opens the Story group (X4).
+        await page
+          .getByRole('navigation', { name: 'Main navigation' })
+          .first()
+          .getByRole('link', { name: /^Story/ })
+          .click();
         await expect(page.getByRole('heading', { name: 'Inbox', level: 1 })).toBeVisible();
       });
       const inbox = page.getByRole('main').getByRole('link');
       if (await inbox.count()) await inbox.nth(1).click();
-      await tabs.getByRole('link', { name: 'Hub' }).click();
-      await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible();
+      await page
+        .getByRole('navigation', { name: 'Main navigation' })
+        .first()
+        .getByRole('link', { name: /^Home/ })
+        .click();
+      await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible();
       const interactions = await perf(page);
 
       // Continue: the world simulates to the next matchday and saves each week. Continue also
@@ -496,7 +505,7 @@ test('late career · season · desktop', async ({ page, browser, browserName }) 
   await expect(page.locator('.notice')).toHaveText('Save imported.', { timeout: 120000 });
   const workers = await attachWorkers(cdp, 1);
   await page.goto('/career?save=1');
-  await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible({ timeout: 120000 });
+  await expect(page.getByRole('region', { name: 'Your growth' })).toBeVisible({ timeout: 120000 });
   await expect(page.getByText('All changes saved').first()).toBeVisible({ timeout: 60000 });
   const stopHeap = samplePeak(workers.heap);
   let seasonMs = 0;

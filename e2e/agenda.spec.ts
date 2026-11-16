@@ -101,9 +101,10 @@ test('a recovery choice comes first and the hero leads to it', async ({ page }) 
   await page.goto('/career?save=1');
   const first = priorities(page).getByRole('listitem').first();
   await expect(first).toContainText('Choose how to recover', { timeout: 30000 });
-  // Unspent points come after it: attributes, then skills.
+  // Unspent points come after it; Needs you holds two, and the rest wait in the calendar.
   await expect(priorities(page).getByRole('listitem').nth(1)).toContainText(/Spend \d+ attribute/);
-  await expect(priorities(page).getByRole('listitem').nth(2)).toContainText('Spend 2 skill points');
+  await expect(priorities(page).getByRole('listitem')).toHaveCount(2);
+  await expect(priorities(page).getByRole('link', { name: '1 more in the calendar' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Simulate the season/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'Choose how to recover' }).first().click();
   await expect(page).toHaveURL(/\/career\?save=1#recovery$/);
@@ -117,11 +118,12 @@ test('the calendar keeps its view and links after a refresh', async ({ page }) =
   test.setTimeout(120000);
   await importCareer(page, 'ready');
   await page.goto('/career?save=1');
-  await priorities(page).getByRole('link', { name: 'Open the calendar' }).click();
+  await careerTabs(page, 'Home').getByRole('link', { name: 'Calendar' }).click();
   await expect(page).toHaveURL(/\/career\/calendar\?save=1$/);
-  await expect(
-    careerTabs(page, 'Overview').getByRole('link', { name: 'Calendar' }),
-  ).toHaveAttribute('aria-current', 'page');
+  await expect(careerTabs(page, 'Home').getByRole('link', { name: 'Calendar' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   const weeks = page.getByRole('tabpanel');
   await expect(weeks.locator('[aria-current="date"]')).toHaveCount(1);
   await expect(weeks.locator('[aria-current="date"]')).toContainText('This week');
