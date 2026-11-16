@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { format } from '../../i18n';
 import { kitText as k } from '../../i18n/kit';
 import { cx } from './cx';
+import { CountUp } from './CountUp';
+import { BarFill } from './ProgressBar';
 
 export type MeterTone = 'accent' | 'danger' | 'gold' | 'info';
 const FILL: Record<MeterTone, string> = {
@@ -59,10 +61,7 @@ export function Meter({
         aria-valuetext={text}
         className="h-2 overflow-hidden rounded-full bg-track"
       >
-        <span
-          className={cx('block h-full rounded-full', FILL[tone])}
-          style={{ width: `${(bounded / max) * 100}%` }}
-        />
+        <BarFill fraction={bounded / max} className={FILL[tone]} />
       </div>
     </div>
   );
@@ -91,7 +90,16 @@ export function XpBar({
           {format(k.level, { level })}
         </span>
         <span className="text-muted tabular-nums">
-          {needed ? format(k.xp, { into, needed }) : k.xpMax}
+          {needed ? (
+            <CountUp
+              key={level}
+              value={into}
+              xp
+              format={(shown) => format(k.xp, { into: shown, needed })}
+            />
+          ) : (
+            k.xpMax
+          )}
         </span>
       </div>
       <div
@@ -102,9 +110,11 @@ export function XpBar({
         aria-valuenow={needed ? into : 1}
         className="h-3 overflow-hidden rounded-full bg-track"
       >
-        <span
-          className="block h-full rounded-full bg-gradient-to-r from-accent to-gold"
-          style={{ width: `${percent}%` }}
+        <BarFill
+          key={level}
+          fraction={percent / 100}
+          stretch
+          className="bg-gradient-to-r from-accent to-gold"
         />
       </div>
     </div>
@@ -143,7 +153,7 @@ export function AttributeBar({
     <div className={className}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold">{label}</span>
-        <span className="font-display text-[1.375rem] leading-none tabular-nums">{bounded}</span>
+        <CountUp value={bounded} className="font-display text-[1.375rem] leading-none" />
       </div>
       <div
         role="meter"
@@ -158,13 +168,9 @@ export function AttributeBar({
         }
         className="relative mt-1 h-2 rounded-full bg-track"
       >
-        <span
-          className={cx(
-            'absolute inset-y-0 left-0 rounded-full',
-            beyond ? 'bg-meter-gold' : 'bg-accent',
-          )}
-          style={{ width: `${(bounded / max) * 100}%` }}
-        />
+        <span className="absolute inset-0 overflow-hidden rounded-full">
+          <BarFill fraction={bounded / max} className={beyond ? 'bg-meter-gold' : 'bg-accent'} />
+        </span>
         {softCap !== undefined && (
           <span
             aria-hidden="true"

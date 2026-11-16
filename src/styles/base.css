@@ -146,11 +146,11 @@ section[role='tabpanel']:focus {
     line-height: 1.3;
     text-align: center;
     text-decoration: none;
+    /* No box-shadow here: the gold edge snaps, so a press never animates a shadow. */
     transition:
       transform 150ms ease-out,
       filter 150ms ease-out,
-      background-color 150ms ease-out,
-      box-shadow 150ms ease-out;
+      background-color 150ms ease-out;
   }
   .button > svg {
     flex-shrink: 0;
@@ -321,6 +321,106 @@ section[role='tabpanel']:focus {
   .switch:disabled::after {
     background: var(--line);
   }
+}
+/*
+ * Press feedback (src/ui/press.ts marks the pressed element): a scale within one frame
+ * (--motion-press), a spring back on release (--motion-release). Unlayered and important, so
+ * a page's own transition or scale cannot swallow the press; transform-composing `scale`
+ * keeps every element's own transform. Wide targets sink less and darken a touch.
+ * Reduced motion: no scale, the colour change alone.
+ */
+[data-press='down'] {
+  scale: var(--press-scale);
+  transition:
+    scale var(--motion-press) var(--ease-press),
+    filter var(--motion-press) var(--ease-press) !important;
+}
+[data-press='down'][data-press-wide] {
+  scale: var(--press-scale-wide);
+  filter: brightness(0.96);
+}
+[data-press='up'] {
+  transition:
+    scale var(--motion-release) var(--ease-release),
+    filter var(--motion-release) var(--ease-press) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root [data-press='down'],
+  :root [data-press='down'][data-press-wide] {
+    scale: none;
+    filter: brightness(0.92);
+  }
+}
+:root[data-reduced-motion='true'] [data-press='down'],
+:root[data-reduced-motion='true'] [data-press='down'][data-press-wide] {
+  scale: none;
+  filter: brightness(0.92);
+}
+/*
+ * Enter: fade and an 8px rise (--motion-enter, emphasized decelerate); reduced motion fades
+ * only, within --motion-reduced. Starts visible-safe: `both` holds the start until it runs.
+ */
+.motion-enter {
+  animation: motion-enter var(--motion-enter) var(--ease-enter) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter {
+    animation: motion-fade var(--motion-reduced) linear both !important;
+  }
+}
+:root[data-reduced-motion='true'] .motion-enter {
+  animation: motion-fade var(--motion-reduced) linear both !important;
+}
+/*
+ * Lists: each item enters --motion-stagger after the one before; the sixth and later arrive
+ * together (src/ui/motion.ts `staggerDelay`). Reduced motion fades the list at once.
+ */
+.motion-list > * {
+  animation: motion-enter var(--motion-enter) var(--ease-enter) both;
+}
+.motion-list > :nth-child(2) {
+  animation-delay: var(--motion-stagger);
+}
+.motion-list > :nth-child(3) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+.motion-list > :nth-child(4) {
+  animation-delay: calc(var(--motion-stagger) * 3);
+}
+.motion-list > :nth-child(5) {
+  animation-delay: calc(var(--motion-stagger) * 4);
+}
+.motion-list > :nth-child(n + 6) {
+  animation-delay: calc(var(--motion-stagger) * 5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-list > * {
+    animation: motion-fade var(--motion-reduced) linear both !important;
+  }
+}
+:root[data-reduced-motion='true'] .motion-list > * {
+  animation: motion-fade var(--motion-reduced) linear both !important;
+}
+/* `translate`, not `transform`: it adds to an element's own transform instead of replacing it. */
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-enter-rise);
+  }
+}
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+/*
+ * Below the fold on long pages (hub, profile): the browser skips laying out and painting a
+ * section until it nears the viewport, so a page arrives in one short frame. The size is a
+ * placeholder the browser replaces with the real one once seen (`auto`).
+ */
+.cv-below {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 30rem;
 }
 /* Spinners turn unless motion is reduced (the arc alone still reads as "working"). */
 @media (prefers-reduced-motion: no-preference) {

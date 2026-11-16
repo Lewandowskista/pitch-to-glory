@@ -57,6 +57,43 @@
   --shadow-gold: 0 4px 0 var(--color-gold-pressed);
   /* Floating layers: dialogs, the tutorial card, prompts. */
   --shadow-overlay: 0 24px 80px rgb(0 0 0 / 0.28);
+  /*
+   * Motion curves (utilities: ease-press, ease-release, ease-enter, ease-exit, ease-count).
+   * The same values for Framer Motion live in src/ui/motion.ts (a unit test keeps them equal).
+   * enter: emphasized-decelerate, for things arriving; exit: a quick ease-in for things
+   * leaving; release: a small overshoot that reads as a spring; count: ease-out-cubic for
+   * number count-ups and bar fills.
+   */
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --ease-release: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-count: cubic-bezier(0.33, 1, 0.68, 1);
+}
+/*
+ * Motion tokens (docs/UI-KIT.md, "Motion"). Transform and opacity only: never animate layout.
+ * Reduced motion (the system setting or the in-game switch) keeps opacity alone, at most
+ * --motion-reduced, with no scale, shake or slow motion.
+ */
+:root {
+  /* Press: every tappable element answers within one frame (src/ui/press.ts). */
+  --motion-press: 80ms;
+  --motion-release: 150ms;
+  --press-scale: 0.96;
+  /* Wide targets (rows, cards, full-width buttons) sink less, so they never look broken. */
+  --press-scale-wide: 0.985;
+  /* Enter: fade and rise; exit: fade. */
+  --motion-enter: 220ms;
+  --motion-enter-rise: 8px;
+  --motion-exit: 160ms;
+  --motion-shared: 300ms;
+  /* Lists: each item 35ms after the one before, at most six items staggered. */
+  --motion-stagger: 35ms;
+  /* Count-ups: up to three digits; experience. Bars fill by scaleX. */
+  --motion-count: 700ms;
+  --motion-count-xp: 1000ms;
+  --motion-fill: 800ms;
+  --motion-reduced: 150ms;
 }
 /*
  * Theme colours for Tailwind utilities (bg-surface, text-muted, border-line, bg-accent-soft,

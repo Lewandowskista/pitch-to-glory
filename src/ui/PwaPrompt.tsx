@@ -13,6 +13,8 @@ import { afterLoadAndIdle, useServiceWorker } from './serviceWorker';
 import { UpdateBlockedError } from '../release/busy';
 import type { UpdateTabs } from '../release/updateTabs';
 const ConsentInvitation = lazy(() => import('./ConsentInvitation'));
+/** How long "Your clubhouse is ready offline" stays before it leaves by itself. */
+const OFFLINE_NOTICE_MS = 4000;
 export function PwaPrompt() {
   const [error, setError] = useState('');
   // "Updated to x.y.z": decided once per start, cleared when seen. Only the version and a tiny
@@ -145,6 +147,13 @@ export function PwaPrompt() {
     acknowledgeUpdate(APP_VERSION);
     setUpdated(false);
   };
+  // "Ready offline" is news, not a question: it leaves by itself after a few seconds.
+  const offlineOnly = offline && !refresh && !error;
+  useEffect(() => {
+    if (!offlineOnly) return;
+    const timer = setTimeout(() => setOffline(false), OFFLINE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [offlineOnly, setOffline]);
   if (deciding) return null;
   if (!offline && !refresh && !error) {
     if (!updated || onWhatsNew)
@@ -171,7 +180,7 @@ export function PwaPrompt() {
   }
   const kind = error ? 'error' : refresh ? 'update' : 'offline';
   return (
-    <div className="pwa-prompt" role="status">
+    <div className={kind === 'offline' ? 'pwa-prompt is-toast' : 'pwa-prompt'} role="status">
       <span className={`pwa-prompt-icon ${kind}`} aria-hidden="true">
         <Icon
           name={

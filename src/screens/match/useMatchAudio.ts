@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { MatchSession } from '../../engine/match/types';
 import { audio, type SoundName } from '../../audio';
+import { haptic } from '../../ui/haptics';
 import type { ReelBeat } from './reel/useReel';
 
 const MATCH_SOUNDS: SoundName[] = [
@@ -12,20 +13,36 @@ const MATCH_SOUNDS: SoundName[] = [
   'roar',
   'ooh',
   'moment',
+  'swell',
+  'tick',
+  'success',
+  'failure',
   'crowd',
 ];
 
+/** What the reel is showing, for its cues (redesign §5, "Sound" and "Haptics"). */
+interface ReelCue {
+  beat: ReelBeat['kind'];
+  heldGoalId?: string;
+  /** The outcome beat on screen: whether the step succeeded; undefined when none shows. */
+  outcome?: boolean;
+  /** Watch highlights: the decisions are made for the player, so they are heard, not felt. */
+  watch?: boolean;
+}
+
 /**
- * Match sound for the highlights reel: whistles at kick-off, half-time and full time; the
- * crowd swelling before each chain and a cue when its card opens; the net and the roar (or
+ * Match sound and haptics for the highlights reel: whistles at kick-off, half-time and full
+ * time; the crowd swelling before each chain and a cue when its card opens; a tick when a
+ * decision is made; a success or failure sting with the outcome beat; the net and the roar (or
  * the groan) when a goal goes in on the pitch — not before, while its clip still plays; a
- * kick for shots in the ticker; and a crowd bed that follows the beat and the occasion. Only
- * new events make sound, so a restored match does not replay its history.
+ * kick for shots in the ticker; and a crowd bed that follows the beat and the occasion. The
+ * decision, the outcome and the team's goals are felt too, where the device vibrates and the
+ * player allows it (src/ui/haptics.ts). Only new events make sound, so a restored match does
+ * not replay its history.
  */
 export function useMatchAudio(
   session: MatchSession | null,
-  beat: ReelBeat['kind'],
-  heldGoalId?: string,
+  { beat, heldGoalId, outcome, watch = false }: ReelCue,
 ): void {
   const status = session?.state.match.status;
   const events = session?.state.match.events;
@@ -67,9 +84,25 @@ export function useMatchAudio(
     else if (status === 'finished') audio.play('whistleFull');
   }, [status]);
 
+  const lastBeat = useRef(beat);
   useEffect(() => {
-    if (beat === 'card') audio.play('moment');
-  }, [beat]);
+    const previous = lastBeat.current;
+    lastBeat.current = beat;
+    if (beat === previous) return;
+    if (beat === 'build') audio.play('swell');
+    else if (beat === 'card') audio.play('moment');
+    // The card giving way to play is a decision taken (the choice buttons make no tap sound).
+    if (previous === 'card' && beat !== 'idle') {
+      audio.play('tick');
+      if (!watch) haptic('selection');
+    }
+  }, [beat, watch]);
+
+  useEffect(() => {
+    if (outcome === undefined) return;
+    audio.play(outcome ? 'success' : 'failure');
+    haptic(outcome ? 'success' : 'failure');
+  }, [outcome]);
 
   useEffect(() => {
     const from = lastCount.current;
@@ -81,6 +114,7 @@ export function useMatchAudio(
       const ours = goals.some((goal) => goal.teamId === ownTeamId);
       audio.play('net');
       audio.play(ours ? 'roar' : 'ooh');
+      if (ours) haptic('goal');
       return;
     }
     const recent = fresh.slice(-3);

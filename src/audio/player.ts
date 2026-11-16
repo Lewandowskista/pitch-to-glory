@@ -286,7 +286,11 @@ export function play(name: SoundName): void {
   if (!audible() || channel(name) === 0) return;
   const now = Date.now();
   const cooldown =
-    name === 'tap' || name === 'toggle' ? 90 : name === 'roar' || name === 'ooh' ? 1600 : 220;
+    name === 'tap' || name === 'toggle' || name === 'tick'
+      ? 90
+      : name === 'roar' || name === 'ooh' || name === 'swell'
+        ? 1600
+        : 220;
   if (now - (lastPlayed.get(name) ?? -Infinity) < cooldown) return;
   lastPlayed.set(name, now);
   const version = silenceVersion;

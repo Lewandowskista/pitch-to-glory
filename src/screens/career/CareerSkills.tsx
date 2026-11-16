@@ -33,6 +33,7 @@ import { CareerPage, filterButton, ui, useEditBlock } from './shared';
 import { useUrlDialog } from './useUrlDialog';
 import { SkillGlyph } from './skillGlyphs';
 import { audio } from '../../audio';
+import { haptic } from '../../ui/haptics';
 
 const attributeName = (key: string) =>
   t.world.attributes[key as keyof typeof t.world.attributes] ?? key;
@@ -360,6 +361,7 @@ function SkillTree({ world, career, player }: { world: World; career: Career; pl
     }
     useAppStore.getState().setWorld(unlockSkill(current, unlocking.id));
     audio.play('reward');
+    haptic('success');
     setAnnouncement(format(c.skills.unlocked, { name: skillName(unlocking.id) }));
     setCelebrate(unlocking.id);
     dialog.close();
@@ -537,7 +539,7 @@ function SkillTree({ world, career, player }: { world: World; career: Career; pl
                             }
                             transition={{ duration: 0.45 }}
                             className={cx(
-                              'flex min-h-11 w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-[0.8125rem] leading-tight font-bold transition-[box-shadow,transform] hover:-translate-y-px @min-[34rem]:gap-1.5 @min-[34rem]:px-2 @min-[34rem]:text-xs @min-[46rem]:gap-2 @min-[46rem]:px-2.5 @min-[46rem]:text-[0.8125rem]',
+                              'flex min-h-11 w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-[0.8125rem] leading-tight font-bold transition-transform hover:-translate-y-px @min-[34rem]:gap-1.5 @min-[34rem]:px-2 @min-[34rem]:text-xs @min-[46rem]:gap-2 @min-[46rem]:px-2.5 @min-[46rem]:text-[0.8125rem]',
                               NODE[state],
                               isSelected && 'outline-2 outline-offset-2 outline-ink',
                             )}

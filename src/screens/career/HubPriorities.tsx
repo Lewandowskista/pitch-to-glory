@@ -112,7 +112,7 @@ export function HubPriorities({
         )}
       </div>
       {shown.length ? (
-        <ol className="-mx-2 grid grid-cols-[minmax(0,1fr)] gap-1">
+        <ol className="motion-list -mx-2 grid grid-cols-[minmax(0,1fr)] gap-1">
           {shown.map((item, index) => {
             const detail = priorityDetail(item);
             const urgent = item.group === 'recovery' || item.group === 'match';

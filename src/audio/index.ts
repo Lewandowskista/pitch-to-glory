@@ -16,6 +16,20 @@ let crowdLevel: number | null = null;
 let warm: SoundName[] = [];
 let musicAsked = false;
 
+/** After the next paint, then when the page is idle (at most 600 ms later). */
+function whenQuiet(): Promise<void> {
+  if (typeof requestAnimationFrame !== 'function') return Promise.resolve();
+  return new Promise((resolve) =>
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (typeof requestIdleCallback === 'function')
+          requestIdleCallback(() => resolve(), { timeout: 600 });
+        else resolve();
+      }, 0),
+    ),
+  );
+}
+
 export const audio = {
   configure(next: AudioSettings): void {
     settings = next;
@@ -32,15 +46,19 @@ export const audio = {
       await loading.catch(() => undefined);
       return;
     }
-    loading = import('./player').then((loaded) => {
-      player = loaded;
-      void loaded.prepare(['tap', 'toggle', 'confirm', ...warm]);
-      if (musicAsked) loaded.allowMusic();
-      if (settings) loaded.configure(settings);
-      loaded.unlock();
-      if (crowdLevel !== null) loaded.crowd(crowdLevel);
-      return loaded;
-    });
+    loading = import('./player')
+      // Starting the audio engine is a long task on a slow phone (about 180 ms at 4x): it
+      // waits until the tap that unlocked it has painted and the page is idle (X5a).
+      .then((loaded) => whenQuiet().then(() => loaded))
+      .then((loaded) => {
+        player = loaded;
+        void loaded.prepare(['tap', 'tick', 'toggle', 'confirm', ...warm]);
+        if (musicAsked) loaded.allowMusic();
+        if (settings) loaded.configure(settings);
+        loaded.unlock();
+        if (crowdLevel !== null) loaded.crowd(crowdLevel);
+        return loaded;
+      });
     await loading.catch(() => {
       loading = null;
     });
@@ -64,6 +82,12 @@ export const audio = {
     if (player) await player.prepare(names);
     else warm = [...new Set([...warm, ...names])];
   },
+  /**
+   * Play a sound effect. Interface cues for the match and other screens: `tick` (a decision or
+   * a tap, throttled), `success` and `failure` (an outcome's sting), `swell` (the crowd rising
+   * before a chance, on the crowd volume), plus `levelUp`, `reward`, `net`, `roar`... Silent
+   * until the first gesture, and while muted.
+   */
   play(name: SoundName): void {
     player?.play(name);
   },

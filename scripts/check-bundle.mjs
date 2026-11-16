@@ -58,10 +58,12 @@ if (!withNotes(staticFiles(manifest['src/screens/WhatsNew.tsx'])).length)
 
 /**
  * Dynamic imports requested during the first render and initial effects, as manifest keys (or
- * the end of one, for packages). The shell's apply to every route: Framer Motion's features
- * (LazyMotion) and the service worker registration (workbox-window).
+ * the end of one, for packages). The shell's apply to every route: the service worker
+ * registration (workbox-window). Framer Motion's features (LazyMotion) are not among them since
+ * X5a: they load when the page is idle or at the first tap (src/ui/Shell.tsx), as nothing on a
+ * first screen animates with Framer.
  */
-const SHELL = ['src/ui/motionFeatures.ts', '/workbox-window.prod.es5.mjs'];
+const SHELL = ['/workbox-window.prod.es5.mjs'];
 /** The save system's main-thread half: any route that reads a save on arrival requests it. */
 const SAVES = 'src/persistence/api.ts';
 /** The career shell's portrait (ShellPortrait), drawn once a career is loaded. */

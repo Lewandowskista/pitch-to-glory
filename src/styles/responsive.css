@@ -253,6 +253,15 @@
     left: 1rem;
     max-width: none;
   }
+  /* The short-lived "ready offline" toast sits over the app bar's chrome, never over a page
+     heading or a bottom bar, and leaves after a few seconds (PwaPrompt). */
+  .pwa-prompt.is-toast {
+    top: calc(env(safe-area-inset-top, 0px) + 0.25rem);
+    right: 0.5rem;
+    left: 0.5rem;
+    flex-wrap: nowrap;
+    padding-block: 0.5rem;
+  }
   .dialog-inner {
     padding: 1.5rem;
   }

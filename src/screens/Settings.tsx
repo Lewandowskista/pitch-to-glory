@@ -21,6 +21,7 @@ import { RangeSlider } from '../ui/kit/RangeSlider';
 import { RadioTile } from '../ui/kit/RadioTile';
 import { audio, type SoundName } from '../audio';
 import { platform } from '../platform';
+import { haptic, hapticsEnabled, setHapticsEnabled, subscribeHaptics } from '../ui/haptics';
 import type { AudioSettings, Settings as Preferences } from '../model/domain';
 import { useUrlDialog } from './career/useUrlDialog';
 import { analyticsConfig } from '../analytics/config';
@@ -141,6 +142,7 @@ export default function Settings() {
                 checked={settings.backupReminder}
                 onChange={(backupReminder) => update({ backupReminder })}
               />
+              <HapticsSetting />
             </Panel>
           </div>
           <div className="flex min-w-0 flex-col gap-5">
@@ -620,5 +622,25 @@ function ReportBugButton({ className }: { className?: string }) {
     >
       {d.report}
     </Button>
+  );
+}
+
+/** Haptics: a device setting, shown only where the device can vibrate (not iOS Safari). */
+function HapticsSetting() {
+  const on = useSyncExternalStore(subscribeHaptics, () => hapticsEnabled());
+  if (!platform.supportsHaptics()) return null;
+  return (
+    <SwitchRow
+      id="haptics"
+      headingLevel="h2"
+      divided
+      title={t.settings.haptics}
+      description={t.settings.hapticsBody}
+      checked={on}
+      onChange={(next) => {
+        setHapticsEnabled(next);
+        if (next) haptic('confirm');
+      }}
+    />
   );
 }

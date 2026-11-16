@@ -478,6 +478,8 @@ const careerTextEn = {
     beyond: 'Beyond soft cap',
     near: 'At soft cap',
     raised: '{attribute} raised to {value}.',
+    overallChange: 'Overall {from} → {to}',
+    overallRaised: 'Overall rating up from {from} to {to}.',
     keyboard: 'Up and down arrows move between attributes.',
     positions: 'Positions',
     primary: 'Primary',

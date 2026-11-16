@@ -6,6 +6,7 @@ import { format, plural } from '../../i18n/locale';
 import { reportCopy as r } from '../../i18n/matchReport';
 import { platform } from '../../platform';
 import { audio } from '../../audio';
+import { haptic } from '../../ui/haptics';
 
 /** Level-ups this device has shown, kept so a reopened app never shows one again. */
 const SEEN_LIMIT = 30;
@@ -65,6 +66,7 @@ export function LevelUpMoment({
     if (!dialog.open) dialog.show();
     setShown(true);
     audio.play('levelUp');
+    haptic('level-up');
     return () => {
       if (dialog.open) dialog.close();
       if (previous?.isConnected) previous.focus({ preventScroll: true });

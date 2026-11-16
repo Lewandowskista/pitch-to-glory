@@ -34,6 +34,8 @@ export { Chip, EffectChip, CountBadge, chipClass, type ChipTone } from './Chip';
 export { ResultChip, FormGuide, type MatchResult } from './Results';
 export { Meter, XpBar, AttributeBar, DivergingBar, type MeterTone } from './Meter';
 export { StatTile } from './StatTile';
+export { CountUp } from './CountUp';
+export { ProgressBar, BarFill, type ProgressTone } from './ProgressBar';
 export { OverallBadge, RadarChart } from './Rating';
 export { Disclosure } from './Disclosure';
 export { EmptyState } from './EmptyState';

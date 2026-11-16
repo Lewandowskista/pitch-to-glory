@@ -9,8 +9,11 @@ import { createRng, type Rng } from '../engine/rng';
 export const SAMPLE_RATE = 44100;
 export type SoundName =
   | 'tap'
+  | 'tick'
   | 'toggle'
   | 'confirm'
+  | 'success'
+  | 'failure'
   | 'error'
   | 'reward'
   | 'levelUp'
@@ -22,11 +25,15 @@ export type SoundName =
   | 'net'
   | 'roar'
   | 'ooh'
+  | 'swell'
   | 'crowd';
 export const SOUND_NAMES: readonly SoundName[] = [
   'tap',
+  'tick',
   'toggle',
   'confirm',
+  'success',
+  'failure',
   'error',
   'reward',
   'levelUp',
@@ -38,10 +45,11 @@ export const SOUND_NAMES: readonly SoundName[] = [
   'net',
   'roar',
   'ooh',
+  'swell',
   'crowd',
 ];
 /** Crowd sounds follow the crowd volume; everything else the effects volume. */
-export const CROWD_SOUNDS: ReadonlySet<SoundName> = new Set(['roar', 'ooh', 'crowd']);
+export const CROWD_SOUNDS: ReadonlySet<SoundName> = new Set(['roar', 'ooh', 'swell', 'crowd']);
 
 const TAU = Math.PI * 2;
 const length = (seconds: number) => Math.round(seconds * SAMPLE_RATE);
@@ -223,6 +231,29 @@ export function renderSound(name: SoundName): Float32Array {
       note(out, 0, 780, { attack: 0.007, decay: 0.01, gain: 0.08 });
       return finish(out, 0.14);
     }
+    case 'tick': {
+      // A decision's soft tick: shorter and quieter than a tap, so a run of choices never
+      // tires the ear.
+      const out = new Float32Array(length(0.06));
+      note(out, 0, 520, { attack: 0.004, decay: 0.009, gain: 0.8 });
+      note(out, 0, 1040, { attack: 0.004, decay: 0.006, gain: 0.05 });
+      return finish(out, 0.1);
+    }
+    case 'success': {
+      // An earned outcome: a bright rising fifth.
+      const out = new Float32Array(length(0.55));
+      note(out, 0, 392, { decay: 0.07, gain: 0.75, bell: 2 });
+      note(out, 0.075, 587.33, { decay: 0.1, bell: 2 });
+      note(out, 0.15, 783.99, { decay: 0.12, gain: 0.6, bell: 2 });
+      return finish(out, 0.26);
+    }
+    case 'failure': {
+      // A missed outcome: two soft falling notes, sorry rather than scolding.
+      const out = new Float32Array(length(0.5));
+      note(out, 0, 293.66, { wave: 'triangle', decay: 0.07, gain: 0.8 });
+      note(out, 0.12, 220, { wave: 'triangle', decay: 0.1 });
+      return finish(out, 0.2);
+    }
     case 'toggle': {
       const out = new Float32Array(length(0.14));
       note(out, 0, 330, { decay: 0.025 });
@@ -328,6 +359,17 @@ export function renderSound(name: SoundName): Float32Array {
         out[i] = out[i]! * envelope;
       }
       return finish(out, 0.4);
+    }
+    case 'swell': {
+      // The crowd rising before a chance: builds over a second and a half, then lets go.
+      const seconds = 2.4;
+      const out = crowd(seconds, rng, { brightness: 1.05, density: 120, formants: [320, 1300] });
+      for (let i = 0; i < out.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const envelope = t < 1.5 ? 0.12 + 0.88 * (t / 1.5) ** 2 : Math.exp(-(t - 1.5) / 0.35);
+        out[i] = out[i]! * envelope;
+      }
+      return finish(out, 0.38);
     }
     case 'crowd': {
       // An eight-second loop: render nine and cross-fade the extra second into the start.

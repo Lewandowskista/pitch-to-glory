@@ -1,6 +1,5 @@
 import { useEffect, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { m } from 'framer-motion';
 import { setConsentInvitation, track } from '../analytics';
 import { updateConsent, useAnalyticsConsent } from '../analytics/consent';
 import { privacyText } from '../i18n/privacy';
@@ -32,17 +31,14 @@ export default function ConsentInvitation() {
     answer(false);
   };
   return (
-    <m.section
+    <section
       aria-labelledby="consent-title"
       aria-describedby="consent-body"
       aria-live="polite"
       onKeyDown={escape}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
       // Like the update prompt: under the app bar on phones, clear of the tab bar and fixed
       // footers; in the bottom corner on wider screens.
-      className="fixed top-[calc(env(safe-area-inset-top,0px)+4.5rem)] right-4 left-4 z-40 flex flex-col gap-3 rounded-panel border border-line bg-surface p-4 shadow-overlay min-[701px]:top-auto min-[701px]:right-5 min-[701px]:bottom-5 min-[701px]:left-auto min-[701px]:w-[24rem]"
+      className="motion-enter fixed top-[calc(env(safe-area-inset-top,0px)+4.5rem)] right-4 left-4 z-40 flex flex-col gap-3 rounded-panel border border-line bg-surface p-4 shadow-overlay min-[701px]:top-auto min-[701px]:right-5 min-[701px]:bottom-5 min-[701px]:left-auto min-[701px]:w-[24rem]"
     >
       <div className="flex items-start gap-3">
         <span
@@ -71,6 +67,6 @@ export default function ConsentInvitation() {
           {p.more}
         </Link>
       </div>
-    </m.section>
+    </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { m, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { useAppStore } from '../store';
 import { format } from '../i18n';
 import { tutorialText as tt } from '../i18n/tutorial';
@@ -232,18 +232,17 @@ export function Tutorial({
           document.body,
         )}
       {createPortal(
-        <m.div
+        <div
           ref={card}
           role="dialog"
           aria-modal="false"
           aria-labelledby="tutorial-title"
           aria-describedby="tutorial-body"
           data-testid="tutorial"
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
           key={index}
           style={style}
-          className={`grid gap-3 rounded-panel border-2 border-accent bg-surface p-5 text-ink ${layout}`}
+          // Each step enters with the motion tokens (fade and rise; a fade alone when reduced).
+          className={`motion-enter grid gap-3 rounded-panel border-2 border-accent bg-surface p-5 text-ink ${layout}`}
         >
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-accent">
@@ -300,7 +299,7 @@ export function Tutorial({
               {tt.skip}
             </Button>
           </div>
-        </m.div>,
+        </div>,
         slot ?? document.body,
       )}
     </>

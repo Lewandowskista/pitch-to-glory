@@ -9,7 +9,25 @@ import {
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 
-const motionFeatures = () => import('./motionFeatures').then((module) => module.default);
+/**
+ * Framer Motion's animation features load once the page is idle, or at the first tap or key,
+ * whichever comes first (X5a): nothing on a page's first screen waits for them (entrances are
+ * CSS, with the motion tokens), and every Framer animation follows an interaction.
+ */
+const motionFeatures = () =>
+  new Promise<void>((resolve) => {
+    const start = () => {
+      cancel();
+      window.removeEventListener('pointerdown', start, true);
+      window.removeEventListener('keydown', start, true);
+      resolve();
+    };
+    const cancel = afterLoadAndIdle(start, 2000);
+    window.addEventListener('pointerdown', start, true);
+    window.addEventListener('keydown', start, true);
+  })
+    .then(() => import('./motionFeatures'))
+    .then((module) => module.default);
 import { t, errorText, format } from '../i18n';
 import { useAppStore } from '../store';
 import { useAutosave } from '../hooks/useAutosave';
@@ -21,6 +39,8 @@ import { failureNotice } from '../diagnostics';
 import { Icon, type IconName } from './Icon';
 import { Dialog } from './Dialog';
 import { PwaPrompt } from './PwaPrompt';
+import { afterLoadAndIdle } from './serviceWorker';
+import { afterNextPaint } from './afterPaint';
 import { audio } from '../audio';
 import type { AudioSettings } from '../model/domain';
 import { navigationText as n } from '../i18n/navigation';
@@ -32,6 +52,8 @@ import { CountBadge } from './kit/Chip';
 import { IconButtonLink, Spinner } from './kit/Button';
 import { KeyHint } from './kit/KeyHint';
 import { track } from '../analytics';
+import { installPressFeedback } from './press';
+import { platform } from '../platform';
 type Item = { path: string; label: string; icon: IconName };
 const home: Item = { path: '/', label: t.app.menu, icon: 'home' };
 const careerItem: Item = { path: '/career', label: t.app.career, icon: 'career' };
@@ -136,6 +158,22 @@ export function Shell() {
   useAutosave();
   // The save system loads once the first screen is up, before anything needs it.
   useEffect(preloadPersistence, []);
+  // Every tappable element answers within a frame (src/ui/press.ts).
+  useEffect(() => installPressFeedback(), []);
+  // The hub's cached summary describes the world the hub last showed: a change made anywhere
+  // else (a match, a purchase, a week simulated from Matchday) retires it until the hub
+  // shows the new world (screens/career/hubSummary.ts).
+  useEffect(
+    () =>
+      useAppStore.subscribe((state, previous) => {
+        if (!previous.world || !state.world || state.world === previous.world) return;
+        const slot = state.activeSave?.slot;
+        if (window.location.pathname === '/career' || !slot) return;
+        // The record of screens/career/hubSummary.ts, named here to keep the shell small.
+        platform.writeRecord(`hub-summary-${slot}`, null);
+      }),
+    [],
+  );
   useAudio(settings.audio);
   // Before paint, so a page never shows one theme and then animates into the other.
   useLayoutEffect(() => {
@@ -207,6 +245,16 @@ export function Shell() {
     else element.removeAttribute('inert');
   }, [moreOpen]);
   const hasCareer = useAppStore((s) => Boolean(s.world?.career));
+  // The tab bar answers a tap at once: the tapped destination lights up while its page renders
+  // (navigation is a transition), and the real location takes over when it arrives.
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  useEffect(() => setPendingTab(null), [location.pathname]);
+  useEffect(() => {
+    if (!pendingTab) return;
+    // A page that never arrives (a failed load) gives the highlight back.
+    const timer = setTimeout(() => setPendingTab(null), 5000);
+    return () => clearTimeout(timer);
+  }, [pendingTab]);
   const unread = useAppStore((s) =>
     s.world?.career ? s.world.inbox.filter((message) => !message.read).length : 0,
   );
@@ -253,7 +301,9 @@ export function Shell() {
             : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
         count: 0,
       }));
-  const moreCurrent = !moreOpen && !bottomItems.some((item) => item.current);
+  const lit = (item: (typeof bottomItems)[number]) =>
+    pendingTab ? item.path === pendingTab : item.current;
+  const moreCurrent = !moreOpen && !pendingTab && !bottomItems.some((item) => item.current);
   const openMore = () => {
     const next = new URLSearchParams(params);
     next.set('more', '1');
@@ -467,9 +517,19 @@ export function Shell() {
             <Link
               key={item.path}
               to={keepSave(item.path)}
-              className={item.current && !moreOpen ? 'active' : undefined}
+              className={lit(item) && !moreOpen ? 'active' : undefined}
               aria-current={item.current ? 'page' : undefined}
               onKeyDown={(event) => arrowKeys(event, bottomNav.current)}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (item.current) return;
+                // The tab lights up and paints first; the page renders after (X5a: a tab
+                // answers within 100 ms however heavy the page behind it).
+                event.preventDefault();
+                setPendingTab(item.path);
+                const to = keepSave(item.path);
+                afterNextPaint(() => void navigate(to));
+              }}
             >
               <span className="bottom-nav-icon">
                 <Icon name={item.icon} />
@@ -561,7 +621,11 @@ function useAudio(settings: AudioSettings): void {
       );
       if (!target || target.closest('[data-sound="none"]')) return;
       if ((target as HTMLButtonElement).disabled) return;
-      audio.play(target.matches('input, [role="switch"]') ? 'toggle' : 'tap');
+      const toggle = target.matches('input, [role="switch"]');
+      audio.play(toggle ? 'toggle' : 'tap');
+      // A choice between options (a switch, a radio, a tab) is felt as well as heard.
+      if (toggle || target.matches('[role="tab"], [role="radio"]'))
+        void import('./haptics').then(({ haptic }) => haptic('selection'));
     };
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);

@@ -370,6 +370,8 @@ export const en = {
     motion: 'Reduced motion',
     motionBody:
       'Keep transitions still and movement minimal. Your device preference is always respected.',
+    haptics: 'Vibration',
+    hapticsBody: 'A short buzz when you choose, score or level up. This device only.',
     simulation: 'Watch highlights by default',
     simulationBody:
       'Matches open with Watch highlights first: the reel in about a minute, with your decisions made for you. Kick off is still there to play them yourself.',

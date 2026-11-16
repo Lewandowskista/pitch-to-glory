@@ -5,6 +5,7 @@ import { format } from '../../i18n';
 import { kitText as k } from '../../i18n/kit';
 import { careerText as c } from '../../i18n/career';
 import { cx } from './cx';
+import { CountUp } from './CountUp';
 
 type RatedPlayer = Pick<Player, 'primaryPosition' | 'attributes' | 'keeperAttributes'>;
 
@@ -41,7 +42,9 @@ export function OverallBadge({
         className,
       )}
     >
-      <span aria-hidden="true">{rating}</span>
+      <span aria-hidden="true">
+        <CountUp value={rating} />
+      </span>
     </span>
   );
 }

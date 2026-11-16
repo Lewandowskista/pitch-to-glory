@@ -1,4 +1,18 @@
 import { CONFIG } from '../engine/config';
+/**
+ * Haptic cues (docs/UI-KIT.md, "Feel"): a choice or tab (selection), a committed action
+ * (confirm), an earned result (success), a missed one (failure), a goal and a level-up.
+ */
+export type HapticKind = 'selection' | 'confirm' | 'success' | 'failure' | 'goal' | 'level-up';
+/** Vibration patterns in ms (vibrate, pause, vibrate...): short and never buzzy. */
+export const HAPTIC_PATTERNS: Readonly<Record<HapticKind, number | readonly number[]>> = {
+  selection: 10,
+  confirm: 15,
+  success: [15, 40, 25],
+  failure: 35,
+  goal: [25, 50, 25, 50, 60],
+  'level-up': [20, 30, 20, 30, 80],
+};
 export interface PlatformAdapter {
   saveFile(name: string, content: string | Blob, mime: string): Promise<void>;
   shareFile(name: string, content: string | Blob, mime: string): Promise<void>;
@@ -12,7 +26,13 @@ export interface PlatformAdapter {
   readFileBlob(file: File): Promise<Blob>;
   requestPersistentStorage(): Promise<boolean>;
   isStoragePersistent(): Promise<boolean>;
-  haptic(kind: 'selection' | 'success'): Promise<void>;
+  /**
+   * Whether this device can play haptics: on the web, the Vibration API on a touch screen
+   * (Android browsers; iOS Safari has none). The Settings switch is hidden where it cannot.
+   */
+  supportsHaptics(): boolean;
+  /** Play a haptic cue; a no-op where unsupported or before the first tap. Never rejects. */
+  haptic(kind: HapticKind): Promise<void>;
   onBack(handler: () => void): () => void;
   wakeLock(): Promise<() => Promise<void>>;
   notify(title: string, body: string): Promise<boolean>;
@@ -32,8 +52,8 @@ export interface PlatformAdapter {
   prefersReducedData(): boolean;
   /**
    * Small device-only records kept outside the saves, as text (the caller encodes them): the
-   * last version seen, the diagnostics log, each slot's last match report, and the new-career
-   * draft, which lasts only for this tab's session. Reads never throw and return null when the
+   * last version seen, the diagnostics log, each slot's last match report and hub summary, and
+   * the new-career draft, which lasts only for this tab's session. Reads never throw and return null when the
    * record is missing or storage is unavailable; writing `null` removes the record, and a
    * write reports whether it was stored.
    */
@@ -45,12 +65,16 @@ export interface PlatformAdapter {
    */
   openExternal(url: string): Promise<boolean>;
 }
-/** `match`: how the live match last played on this device, such as its speed (step 5.1). */
-export type PreferenceScope = 'settings' | 'analytics' | 'match';
+/**
+ * `match`: how the live match last played on this device, such as its speed (step 5.1).
+ * `device`: this device's own feel, such as whether haptics are on (X5a).
+ */
+export type PreferenceScope = 'settings' | 'analytics' | 'match' | 'device';
 const PREFERENCE_KEYS: Record<PreferenceScope, string> = {
   settings: 'ptg-preferences',
   analytics: 'ptg-analytics',
   match: 'ptg-match',
+  device: 'ptg-device',
 };
 export type DeviceRecord =
   | 'release-seen'
@@ -58,7 +82,10 @@ export type DeviceRecord =
   | 'career-draft'
   | 'match-report-1'
   | 'match-report-2'
-  | 'match-report-3';
+  | 'match-report-3'
+  | 'hub-summary-1'
+  | 'hub-summary-2'
+  | 'hub-summary-3';
 /**
  * Where each record lives on the web. The release and draft keys predate the adapter
  * (release 1.0 step 4.8 moved them behind it) and keep their names, so nothing is lost.
@@ -70,12 +97,28 @@ const RECORDS: Record<DeviceRecord, { key: string; session?: true }> = {
   'match-report-1': { key: 'ptg-match-report-1' },
   'match-report-2': { key: 'ptg-match-report-2' },
   'match-report-3': { key: 'ptg-match-report-3' },
+  // The hub's cached first card, shown while a save loads (X5a, screens/career/hubSummary.ts).
+  'hub-summary-1': { key: 'ptg-hub-summary-1' },
+  'hub-summary-2': { key: 'ptg-hub-summary-2' },
+  'hub-summary-3': { key: 'ptg-hub-summary-3' },
 };
 /** Private windows and blocked storage can throw on any access, including the lookup. */
 const recordStorage = (key: DeviceRecord): Storage => {
   const where = RECORDS[key];
   return where.session ? sessionStorage : localStorage;
 };
+function supportsHaptics(): boolean {
+  try {
+    return (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function' &&
+      typeof matchMedia === 'function' &&
+      matchMedia('(pointer: coarse)').matches
+    );
+  } catch {
+    return false;
+  }
+}
 const saveFile: PlatformAdapter['saveFile'] = async (name, content, mime) => {
   const url = URL.createObjectURL(
     content instanceof Blob ? content : new Blob([content], { type: mime }),
@@ -136,8 +179,16 @@ export const platform: PlatformAdapter = {
       return false;
     }
   },
+  supportsHaptics,
   async haptic(kind) {
-    navigator.vibrate?.(kind === 'success' ? [15, 30, 15] : 8);
+    // Browsers refuse (and warn) before the page has had a tap; nothing to feel then anyway.
+    if (!supportsHaptics() || navigator.userActivation?.hasBeenActive === false) return;
+    try {
+      const pattern = HAPTIC_PATTERNS[kind];
+      navigator.vibrate(typeof pattern === 'number' ? pattern : [...pattern]);
+    } catch {
+      // A refused vibration is not an error the player needs to see.
+    }
   },
   onBack(handler) {
     window.addEventListener('popstate', handler);

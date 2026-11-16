@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import { useAppStore } from '../../store';
@@ -14,7 +15,7 @@ import {
   skillState,
 } from '../../engine/career/progression';
 import { SKILLS, SKILL_BY_ID } from '../../engine/career/catalogue';
-import { familiarityLevel } from '../../engine/strength';
+import { familiarityLevel, overallRating } from '../../engine/strength';
 import { clubDress, renderAvatar } from '../../engine/assets/avatar';
 import { ART } from '../../engine/assets/shared';
 import { calendarDate } from '../../engine/world/calendar';
@@ -26,8 +27,11 @@ import { marketText as mk } from '../../i18n/market';
 import { calendarText } from '../../i18n/calendar';
 import { Artwork } from '../../ui/Artwork';
 import { Icon } from '../../ui/Icon';
+import { haptic } from '../../ui/haptics';
 import {
   AttributeBar,
+  BarFill,
+  CountUp,
   CardTitle,
   Chip,
   Disclosure,
@@ -87,13 +91,17 @@ export default function CareerProfile() {
               <SeasonCard world={context.world} career={context.career} player={context.player} />
             </div>
           </div>
-          <div className="flex flex-wrap items-start gap-5">
+          <div className="cv-below flex flex-wrap items-start gap-5">
             <Positions player={context.player} />
             <Hidden world={context.world} player={context.player} />
             <Longevity world={context.world} career={context.career} player={context.player} />
           </div>
-          <Untrained player={context.player} />
-          <History world={context.world} career={context.career} />
+          <div className="cv-below">
+            <Untrained player={context.player} />
+          </div>
+          <div className="cv-below">
+            <History world={context.world} career={context.career} />
+          </div>
           <PointsBar points={context.career.attributePoints} />
         </div>
       )}
@@ -210,7 +218,16 @@ function ProfileHero({
               {format(c.common.level, { level: career.level })}
             </span>
             <span className="text-[0.8125rem] text-hero-muted tabular-nums">
-              {needed ? format(c.common.xp, { into, needed }) : c.common.xpMax}
+              {needed ? (
+                <CountUp
+                  key={career.level}
+                  value={into}
+                  xp
+                  format={(shown) => format(c.common.xp, { into: shown, needed })}
+                />
+              ) : (
+                c.common.xpMax
+              )}
             </span>
           </div>
           <div
@@ -221,7 +238,7 @@ function ProfileHero({
             aria-valuenow={needed ? into : 1}
             className="h-2.5 overflow-hidden rounded-full bg-night/50"
           >
-            <span className="block h-full rounded-full bg-gold" style={{ width: `${percent}%` }} />
+            <BarFill key={career.level} fraction={percent / 100} className="bg-gold" />
           </div>
         </div>
         <div className="absolute top-0 right-0 flex items-end gap-6 sm:static sm:col-start-3 sm:row-span-4 sm:row-start-1 sm:mb-7 sm:self-end">
@@ -267,6 +284,13 @@ function Attributes({
   const phone = usePhone();
   const [announcement, setAnnouncement] = useState('');
   const [flash, setFlash] = useState<{ key: string; count: number } | null>(null);
+  // "Overall 26 → 27": shown for a few seconds when a point moves the overall rating.
+  const [overall, setOverall] = useState<{ from: number; to: number; count: number } | null>(null);
+  useEffect(() => {
+    if (!overall) return;
+    const timer = setTimeout(() => setOverall(null), 3500);
+    return () => clearTimeout(timer);
+  }, [overall]);
   const list = useRef<HTMLDivElement>(null);
   const systemReduced = useReducedMotion();
   const reduced = useAppStore((s) => s.settings.reducedMotion) || Boolean(systemReduced);
@@ -291,9 +315,25 @@ function Attributes({
     if (cost === null || cost > current.career!.attributePoints) return;
     const next = raiseAttribute(current, key);
     useAppStore.getState().setWorld(next);
-    const value = attributeValue(next.players[next.career!.playerId]!, key);
-    setAnnouncement(format(c.profile.raised, { attribute: attributeName(key), value }));
+    const raised = next.players[next.career!.playerId]!;
+    const value = attributeValue(raised, key);
+    const before = overallRating(current.players[current.career!.playerId]!);
+    const after = overallRating(raised);
+    setAnnouncement(
+      format(c.profile.raised, { attribute: attributeName(key), value }) +
+        (after !== before
+          ? ` ${format(c.profile.overallRaised, { from: before, to: after })}`
+          : ''),
+    );
     setFlash((last) => ({ key, count: (last?.count ?? 0) + 1 }));
+    if (after !== before)
+      setOverall((last) => ({
+        // A run of points keeps the first "from": "Overall 26 → 28".
+        from: last ? last.from : before,
+        to: after,
+        count: (last?.count ?? 0) + 1,
+      }));
+    haptic('confirm');
   };
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const count = groups.trained.length;
@@ -370,6 +410,18 @@ function Attributes({
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
+      {overall &&
+        createPortal(
+          <p
+            key={overall.count}
+            aria-hidden="true"
+            data-testid="overall-change"
+            className="motion-enter fixed inset-x-0 bottom-[calc(var(--tabbar)+5.5rem)] z-30 mx-auto w-fit rounded-full bg-field px-5 py-2.5 font-display text-2xl leading-none whitespace-nowrap text-gold shadow-overlay sm:bottom-8"
+          >
+            {format(c.profile.overallChange, { from: overall.from, to: overall.to })}
+          </p>,
+          document.body,
+        )}
       <p className="mt-3 text-xs text-muted max-[700px]:hidden">{c.profile.keyboard}</p>
       {phone && (
         <div

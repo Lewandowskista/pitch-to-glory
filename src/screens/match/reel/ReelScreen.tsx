@@ -70,7 +70,12 @@ export default function ReelScreen({
   const status = state.match.status;
   const reel = useReel({ session, mode, paused, busy, apply, policy });
   const beat = reel.beat;
-  useMatchAudio(session, beat.kind, reel.heldGoalId);
+  useMatchAudio(session, {
+    beat: beat.kind,
+    heldGoalId: reel.heldGoalId,
+    outcome: beat.kind === 'clip' && reel.showBeat ? beat.clip.beat?.success : undefined,
+    watch: mode === 'watch',
+  });
   useEffect(() => onBeat(beat.kind), [beat.kind, onBeat]);
   useEffect(() => prefetchReelParts(occasions), [occasions]);
 
