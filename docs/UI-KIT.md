@@ -307,3 +307,21 @@ keeps the two equal. Transform and opacity only; nothing animates layout or a sh
   device record per slot) while a save loads, and fetches Matchday's code and the clip renderer
   while it is idle (`prefetchMatchday.ts`). Framer Motion's features load when the page is
   idle or at the first tap, so no first screen waits for them.
+
+## Growth and the next action (X2, X4)
+
+- **`PlayerCard`** (`src/screens/career/cardUi.tsx`): `player`, `age`, `club`, `position`,
+  `overall` (defaults to the player's), `from` (count up from it on mount), `size` (`sm`, `md`).
+  The hero object of growth: portrait, overall, position, crest and the tier's name, on the
+  tier's fill (`bg-tier-*` with `text-tier-*-ink`, fixed in both themes, 4.5:1 or better). One
+  `role="img"` with the card's facts; `data-tier` for tests. Used by the hub's growth strip,
+  the report's growth beat and the profile's card panel.
+- **Hub blocks** (`HubBody.tsx`): `NextMatch` (stakes, Play and Simulate), `NeedsYou`
+  (`HubPriorities.tsx`, at most two items, hidden when empty; `needsYouItems` is the rule) and
+  `GrowthStrip` (`growthUi.tsx`, the region "Your growth" — the hub's ready signal in browser
+  journeys). Below the fold (`.cv-below`): the latest three messages, the five-row table and
+  the goals board. `Previously` shows once per opening of the app.
+- **`GrowthBeat`** (`src/screens/match/GrowthBeat.tsx`): the report's growth section on the
+  night palette, rendered from full time with a fixed row of actions so recording the result
+  moves nothing. `applyCoachPlan()` spends the points from anywhere (the level-up's first
+  action).

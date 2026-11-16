@@ -982,6 +982,22 @@ Version 0.9.0. With **Play my international matches** on (`career.honours.playIn
 
 National sides in windows, and in tournaments opened from 0.9.0, play a style drawn once per nation and seed (`${seed}:${nation}:style`) from the club styles; earlier tournaments keep every nation balanced, so a match saved part-way through keeps its sides.
 
+## Growth you can see (release 1.0, X2)
+
+From [EXPERIENCE-REDESIGN-1.0.md](EXPERIENCE-REDESIGN-1.0.md) §2. Constants in `CONFIG.career.levelXpRamp` and `CONFIG.career.card`; the rules in `src/engine/career/card.ts` and `progression.ts` (`xpToNext`). Pure derivations: no save field was added (schema 23 unchanged).
+
+**Early level ramp: `levelXpRamp` = [30, 200, 320, 420, 480].** The first five levels cost these steps; from level 6 the long curve (`levelXpBase` 500 × `levelXpGrowth` 1.02^(n − 1), 552 at level 6) takes over, so the ramp is monotonic. A 90-minute debut earns at least 36 XP even against the weakest opposition (0.5 × 90 × 0.8), so match one ends in a level-up; at about 100 XP a match, levels 3–5 follow every two or three matches and prime levels every five or six, as before. The ramp reaches level 6 at 1,450 XP instead of 2,602, so a career stays about two levels ahead of the old curve for good: about 10 more attribute points and 2 more skill points over a career (against roughly 250 and 50), all early. `levelForXp(4,500)` is 11 (was 8). Careers saved on the old curve keep `levelXp`; one holding more XP into its level than the new step allows still validates (`careerValidation.ts` accepts the larger of the ramp and curve steps) and takes the levels at its next XP. **Not yet re-measured:** the career profile, prime-years and economy gates (slow; run before merging).
+
+**Card tiers: `card.tiers` silver 55, gold 70, elite 80, icon 88.** Bronze below 55. The tier is read from the overall (`overallRating`), so it moves only when the overall does. Calibration against the measured ability curve (balance pass A: a striker at about 80 by 25) means a typical career crosses a tier about every two seasons until its prime; re-check against the career profile once it is next run.
+
+**Squad status.** Youth, Backup, Rotation and Key come from the contract role (the loan's while on loan); Star is a Key player with the best overall in the squad; Captain while captaining the club; Legend once the club grants a testimonial.
+
+**Next milestone.** One line, nearest progress first: a tier within `tierWindow` (3) overall points; else the next multiple of `statStep` (5) of the season's goals (forwards), assists (midfielders) or clean sheets (back line and keepers) within `statWindow` (2), once the first is in; else the next level, its XP and its points.
+
+**Coach's plan.** Spends every attribute point greedily: each point goes to the attribute with the best overall weight per cost at the player's position (`ABILITY_WEIGHTS`; a keeper's goalkeeping 1, his trained mental attributes 0.25), lowest value first on a tie, then the attribute order. Deterministic; costs and caps as for a point spent by hand.
+
+**Archetypes.** A skill branch reads as the identity it builds (Finishing: Poacher; Creativity: Playmaker; Dribbling: Magician; Defending: Stopper; Physical: Powerhouse; Mentality: Leader; Set pieces: Dead-ball expert; Goalkeeping: Shot-stopper), ranked by the skills unlocked in it.
+
 ## Retention (release plan step 3.6)
 
 From the [25 October review](APP-REVIEW-2026-10-25.md) (P4, S4, W14). Constants are in `CONFIG.world.retention`; the rules in `src/engine/world/retention.ts` (`applyRetention`), run at the end of every `startNextSeason` and once in the schema 23 migration ([COMPATIBILITY.md](COMPATIBILITY.md#retention)). Deterministic, with no random draws, and idempotent; the simulation never reads what it drops, so a run with retention plays exactly as one without (the drift run below matches the baseline's champions, Golden Balls, player counts and Hall of Fame ranks season by season).
