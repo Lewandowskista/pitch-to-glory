@@ -287,9 +287,12 @@ export default function CareerNew() {
   };
   const club = usable && draft.clubId ? usable.clubs[draft.clubId] : undefined;
   const country = countries.find((entry) => entry.id === draft.nationalityId);
+  // The quick start's world builds while the first steps are filled in (6.1): only the world
+  // step on, and any other job, waits for it.
+  const blocked = Boolean(job) && !(job?.type === 'generate' && index < STEPS.indexOf('world'));
   const linkable = (position: number) =>
     position !== index &&
-    !job &&
+    (!job || (job.type === 'generate' && position < STEPS.indexOf('world'))) &&
     !waiting &&
     (position < index || STEPS.slice(0, position).every((previous) => valid[previous]));
   const summary: SummaryProps = { draft, club, country, world: usable, step, valid, params };
@@ -484,7 +487,7 @@ export default function CareerNew() {
                   <Button
                     variant="secondary"
                     size="lg"
-                    disabled={Boolean(job)}
+                    disabled={blocked}
                     onClick={() => go(STEPS[index - 1]!)}
                     className="max-[700px]:min-h-12"
                   >
@@ -497,7 +500,7 @@ export default function CareerNew() {
                   type="submit"
                   variant={signing ? 'play' : 'primary'}
                   size="lg"
-                  disabled={!valid[step] || Boolean(job)}
+                  disabled={!valid[step] || blocked}
                   iconEnd="arrow"
                   className="min-w-44 max-[700px]:min-h-12 max-[700px]:min-w-0 max-[700px]:flex-1"
                 >

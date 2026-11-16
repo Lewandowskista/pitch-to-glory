@@ -107,7 +107,7 @@ test('creates a career, plays matchdays, develops the player and restores the hu
   await page.getByRole('button', { name: /^Sign for / }).click();
   await expect(page).toHaveURL(/\/career(\?save=1)?$/, { timeout: 60000 });
   await expect(page.getByRole('heading', { name: 'Career hub', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Robin Vale' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your growth' })).toContainText('Robin Vale');
   if (browserName === 'chromium') {
     await mkdir('artifacts', { recursive: true });
     await page.screenshot({ path: 'artifacts/career-hub.png', fullPage: true });
@@ -182,8 +182,11 @@ test('creates a career, plays matchdays, develops the player and restores the hu
 
   // Back on the hub, advance the world to the next matchday with live progress.
   await openCareerPage(page, 'Hub');
+  // The points left wait in Needs you (X4).
   await expect(
-    page.locator('[data-tour="player-card"]').getByRole('link', { name: /attribute points?/ }),
+    page
+      .getByRole('region', { name: 'Needs you' })
+      .getByRole('link', { name: /attribute points?/ }),
   ).toContainText(String(before - 1));
   // The player may already have a second fixture this week.
   await untilMatchday(page, play);
@@ -203,7 +206,9 @@ test('creates a career, plays matchdays, develops the player and restores the hu
   await page.getByRole('link', { name: /Continue as Robin Vale/ }).click();
   await expect(page).toHaveURL(/\/career\?save=1/);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Robin Vale' })).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole('region', { name: 'Your growth' })).toContainText('Robin Vale', {
+    timeout: 60000,
+  });
   await expect(page.getByRole('heading', { name: 'Career hub', exact: true })).toBeVisible();
   // The training change and the raised attribute survived the save.
   await openCareerPage(page, 'Training');
