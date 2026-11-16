@@ -20,6 +20,8 @@ import { windowWeeks } from '../../engine/career/honours/international';
 import { compareDates, windowState } from '../../engine/career/market/rules';
 import { contractExpiring } from '../../engine/career/market/offers';
 import { getSeasonWeeks } from '../../engine/world/calendar';
+import { SKILLS } from '../../engine/career/catalogue';
+import { skillState } from '../../engine/career/progression';
 
 /** The live match session, as the store holds it: none, in play, or finished and unrecorded. */
 export type SessionState = 'live' | 'finished' | null;
@@ -190,7 +192,8 @@ export function hubPriorities(world: World, session: SessionState): Priority[] {
       to: '/career/profile',
       params: { count: career.attributePoints },
     });
-  if (career.skillPoints > 0)
+  // Skill points wait only when they can buy a skill (a tier-1 skill costs two).
+  if (career.skillPoints > 0 && SKILLS.some((skill) => skillState(world, skill.id) === 'available'))
     items.push({
       id: 'skills',
       kind: 'skills',

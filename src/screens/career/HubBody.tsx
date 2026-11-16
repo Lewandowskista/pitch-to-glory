@@ -728,7 +728,11 @@ function NextMatch({
           {!complete && !session && !awaitingRecovery && (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center rounded-control px-2 text-sm font-semibold text-hero-ink underline underline-offset-4 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
+              // Beside Play and Simulate a phone keeps to the two (X4's word budget).
+              className={cx(
+                'inline-flex min-h-11 items-center rounded-control px-2 text-sm font-semibold text-hero-ink underline underline-offset-4 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline',
+                pending && 'max-sm:hidden',
+              )}
               disabled={busy}
               onClick={() => dialog.open('autoplay')}
             >

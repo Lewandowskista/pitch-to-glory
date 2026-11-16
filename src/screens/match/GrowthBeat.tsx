@@ -100,7 +100,7 @@ export function GrowthBeat({ world }: { world: World }) {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="match-report-growth flex flex-wrap items-center gap-4 rounded-panel border border-line bg-surface p-4"
+      className="match-report-growth flex flex-wrap items-center gap-4 rounded-panel border border-night-line bg-night-soft p-4 text-night-ink"
       data-testid="growth-beat"
     >
       <PlayerCard
@@ -115,7 +115,7 @@ export function GrowthBeat({ world }: { world: World }) {
           {g.beat.title}
         </h3>
         {overall !== start && (
-          <p role="status" className="font-extrabold text-accent">
+          <p role="status" className="font-extrabold text-mint">
             {format(g.beat.planDone, { from: start, to: overall })}
             {cardTier(start) !== cardTier(overall) &&
               ` · ${format(g.beat.tierUp, { tier: g.card.tiers[cardTier(overall)] })}`}
@@ -126,15 +126,16 @@ export function GrowthBeat({ world }: { world: World }) {
             {lines.map((line) => (
               <li key={line.key} className="grid gap-1">
                 <span className="font-semibold">{line.text}</span>
-                <span className="block h-1.5 overflow-hidden rounded-full bg-track">
-                  <BarFill fraction={line.fraction} from={0} className="bg-accent" />
+                <span className="block h-1.5 overflow-hidden rounded-full bg-night-raised">
+                  <BarFill fraction={line.fraction} from={0} className="bg-mint" />
                 </span>
               </li>
             ))}
           </ul>
         )}
-        {points > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Always one row of actions, so the report never moves when the result records. */}
+        <div className="flex flex-wrap items-center gap-2">
+          {points > 0 && (
             <button
               type="button"
               className="button play"
@@ -143,13 +144,13 @@ export function GrowthBeat({ world }: { world: World }) {
             >
               {g.beat.plan}
             </button>
-            <Link className="button match-night-button" to="/career/profile">
-              {g.beat.customise}
-            </Link>
-          </div>
-        )}
+          )}
+          <Link className="button match-night-button" to="/career/profile">
+            {points > 0 ? g.beat.customise : g.strip.profile}
+          </Link>
+        </div>
         {unaffordable && points > 0 && (
-          <p className={cx('text-xs text-muted')}>{g.beat.planNothing}</p>
+          <p className={cx('text-xs text-night-muted')}>{g.beat.planNothing}</p>
         )}
       </div>
     </section>

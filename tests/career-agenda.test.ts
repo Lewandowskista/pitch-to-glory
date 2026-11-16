@@ -133,7 +133,8 @@ describe('hub priorities', () => {
     // Only the items this test sets up: no story the simulation happened to start.
     world.career!.stories = [];
     world.career!.attributePoints = 2;
-    world.career!.skillPoints = 1;
+    // Enough for a tier-1 skill: points that buy nothing never wait (X4).
+    world.career!.skillPoints = 2;
     press(world, 'press:late', week + 2);
     offer(world, 'offer:soon', week);
     injure(world, 3, null);
@@ -186,6 +187,20 @@ describe('hub priorities', () => {
     world.career!.stories[0]!.choice = 'visit';
     world.career!.stories[0]!.outcome = 'visit';
     expect(hubPriorities(world, null).some((item) => item.kind === 'story')).toBe(false);
+  });
+
+  it('never shows a decision past its week, or skill points that buy nothing (X4)', () => {
+    const world = betweenMatches();
+    world.career!.stories = [];
+    press(world, 'press:stale', world.date.week - 1);
+    press(world, 'press:open', world.date.week);
+    world.career!.skillPoints = 1;
+    const ids = hubPriorities(world, null).map((item) => item.id);
+    expect(ids).toContain('press:press:open');
+    expect(ids).not.toContain('press:press:stale');
+    expect(ids).not.toContain('skills');
+    world.career!.skillPoints = 2;
+    expect(hubPriorities(world, null).map((item) => item.id)).toContain('skills');
   });
 
   it('keeps the save in career links only', () => {

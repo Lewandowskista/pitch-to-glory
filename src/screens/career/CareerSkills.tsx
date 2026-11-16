@@ -460,10 +460,10 @@ function SkillTree({ world, career, player }: { world: World; career: Career; pl
                 aria-labelledby={`branch-${lane.branch}`}
                 className="rounded-control bg-surface-soft px-3 pt-2.5 pb-2"
               >
-                <div className="flex items-baseline justify-between gap-3 px-1.5 pb-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1.5 pb-1">
                   <h3
                     id={`branch-${lane.branch}`}
-                    className="font-display text-[1.375rem] leading-none font-normal tracking-[0.02em]"
+                    className="min-w-0 font-display text-[1.375rem] leading-none font-normal tracking-[0.02em]"
                   >
                     {/* Branches read as the identity they build (X2): "Poacher · Finishing". */}
                     {g.archetypes[lane.branch] ?? c.branches[lane.branch]}

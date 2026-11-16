@@ -354,7 +354,8 @@ export function Report({
             )}
           </div>
         )}
-        {careerState && outcome && <GrowthBeat world={world!} />}
+        {/* Shown from full time, so recording the result never moves the report. */}
+        {careerState && career && <GrowthBeat world={world!} />}
         <div className="match-report-status" role="status">
           {!career ? (
             <span>{r.friendlyNote}</span>
