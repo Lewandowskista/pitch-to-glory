@@ -79,19 +79,23 @@ export function encodeWorld(world: object, capacity = 16 * 1024 * 1024): Encoded
     let first = true;
     const keys = Object.keys(item);
     if (wide(item)) {
-      // Entry by entry, straight into the buffer: faster than stringifying the record whole.
+      // A group of entries at a time: each entry stringified alone (faster than the record
+      // whole), the group's text written to the buffer in one call (X5a: one `encodeInto` per
+      // entry cost the world worker about 100 ms a week on a phone).
       for (let index = 0; index < keys.length; index += GROUP) {
-        let start = -1;
+        let text = '';
         for (let at = index; at < Math.min(keys.length, index + GROUP); at++) {
           const key = keys[at]!;
           const child = item[key];
           if (skipped(child)) continue;
-          if (!first) out.write(',');
-          first = false;
-          if (start < 0) start = out.length;
-          out.write(`${JSON.stringify(key)}:${JSON.stringify(child)}`);
+          text += `${text ? ',' : ''}${JSON.stringify(key)}:${JSON.stringify(child)}`;
         }
-        if (start >= 0) parts.push({ kind: 'entries', path, start, end: out.length });
+        if (!text) continue;
+        if (!first) out.write(',');
+        first = false;
+        const start = out.length;
+        out.write(text);
+        parts.push({ kind: 'entries', path, start, end: out.length });
       }
     } else {
       for (const key of keys) {

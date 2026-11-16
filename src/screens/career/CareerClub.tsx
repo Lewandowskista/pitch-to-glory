@@ -1,3 +1,4 @@
+import { nextFixtureOf } from './fixtureMemo';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Career, Club, Player, World } from '../../model/domain';
@@ -12,7 +13,6 @@ import {
   type FitPart,
 } from '../../engine/career/social';
 import { careerSelection, relationshipValue } from '../../engine/career/market';
-import { nextCareerFixture } from '../../engine/career/fixtures';
 import { clubFormation } from '../../engine/selection/world';
 import { clubDress, renderAvatar } from '../../engine/assets/avatar';
 import { Artwork } from '../../ui/Artwork';
@@ -532,7 +532,7 @@ function PeopleCard({ world, club }: { world: World; club: Club }) {
 
 /** The manager's shape, the player's place in it and the chance of starting the next match. */
 function SelectionCard({ world, club }: { world: World; club: Club }) {
-  const fixture = nextCareerFixture(world);
+  const fixture = nextFixtureOf(world);
   const injured = Boolean(world.career?.injury);
   const selection = fixture && !injured ? careerSelection(world, fixture) : null;
   const opponent = fixture

@@ -1,3 +1,4 @@
+import { forgetHubSummary } from '../screens/career/hubSummary';
 import type { FoundationState, WorldState, SlotId, World } from '../model/domain';
 import { useAppStore } from '../store';
 import { saves, slotLocks } from './runtime';
@@ -442,6 +443,7 @@ export async function saveSlot(
         : await saves.create(slot, name, payload, expected);
     if (previous && previous !== slot) await slotLocks.release(previous);
     useAppStore.getState().applySave(save);
+    forgetHubSummary(slot);
   });
   return true;
 }
@@ -458,6 +460,7 @@ export async function importSlot(
     const previous = useAppStore.getState().activeSave?.slot;
     const save = await saves.import(file, slot, expected);
     if (previous && previous !== slot) await slotLocks.release(previous);
+    forgetHubSummary(slot);
     applyLoaded(save);
   });
   return true;
@@ -470,6 +473,7 @@ export async function deleteSlot(slot: SlotId, expected: number | null): Promise
   expected = await flushExpected(slot, expected);
   await own(slot, async () => {
     await saves.remove(slot, expected);
+    forgetHubSummary(slot);
     if (useAppStore.getState().activeSave?.slot === slot) useAppStore.getState().clearSession();
   });
   return true;
@@ -497,6 +501,7 @@ export async function restoreSlot(
     const previous = useAppStore.getState().activeSave?.slot;
     const restored = await saves.restore(slot, backup, expected);
     if (previous && previous !== slot) await slotLocks.release(previous);
+    forgetHubSummary(slot);
     applyLoaded(restored);
   });
   return true;

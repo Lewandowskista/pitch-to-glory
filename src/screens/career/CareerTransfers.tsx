@@ -1,7 +1,7 @@
+import { nextFixtureOf } from './fixtureMemo';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CONFIG } from '../../engine/config';
-import { nextCareerFixture } from '../../engine/career/fixtures';
 import {
   activeLoan,
   agreedPreContract,
@@ -243,7 +243,7 @@ function PlayingTime({
 }) {
   const [params] = useSearchParams();
   const selection = career.market.selection;
-  const fixture = nextCareerFixture(world);
+  const fixture = nextFixtureOf(world);
   const chance = fixture && !player.injuryId ? careerSelection(world, fixture) : null;
   const manager = club ? world.managers[club.managerId] : undefined;
   const low = chance ? chance.probability < 0.5 : false;

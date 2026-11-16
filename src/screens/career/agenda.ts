@@ -3,6 +3,7 @@
  * Continue will do and what happened while it ran. Pure derivations from the saved world, so
  * the hub, the calendar and their tests agree, and nothing predicts an unrevealed outcome.
  */
+import { pendingFixtureOf } from './fixtureMemo';
 import { preseasonDue } from '../../engine/career/preseason';
 import type {
   BackgroundResult,
@@ -14,7 +15,6 @@ import type {
   TransferOffer,
   World,
 } from '../../model/domain';
-import { pendingCareerFixture } from '../../engine/career/fixtures';
 import { nextDecisionDeadline, pendingDecisions } from '../../engine/career/pending';
 import { windowWeeks } from '../../engine/career/honours/international';
 import { compareDates, windowState } from '../../engine/career/market/rules';
@@ -142,7 +142,7 @@ export function hubPriorities(world: World, session: SessionState): Priority[] {
       params: {},
     });
   else {
-    const pending = pendingCareerFixture(world);
+    const pending = pendingFixtureOf(world);
     if (pending)
       items.push({
         id: `play:${pending.id}`,
@@ -262,7 +262,7 @@ export function advancePreview(world: World, session: SessionState): AdvancePrev
   const seasonWeeks = getSeasonWeeks(world);
   const base = { from, fixture: null, through: from, fitWeek: null, lapsing: [] };
   if (world.phase === 'complete') return { ...base, kind: 'complete' };
-  if (session || pendingCareerFixture(world)) return { ...base, kind: 'match' };
+  if (session || pendingFixtureOf(world)) return { ...base, kind: 'match' };
   const injury = career.injury;
   if (injury && injury.recovery === null) return { ...base, kind: 'recovery' };
   const fitWeek = injury ? from + injury.weeksRemaining : null;

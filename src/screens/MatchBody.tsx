@@ -1,3 +1,4 @@
+import { afterNextPaint } from '../ui/afterPaint';
 import {
   Suspense,
   type ComponentProps,
@@ -499,7 +500,10 @@ export default function MatchBody() {
               world={world}
               fixture={pending}
               disabled={Boolean(job)}
-              onPrepare={prepareCareer}
+              onPrepare={() =>
+                // A tap's press paints first; the squads and the session are built after (X5a).
+                afterNextPaint(prepareCareer)
+              }
             />
           ) : tournamentPending ? (
             <TournamentMatch

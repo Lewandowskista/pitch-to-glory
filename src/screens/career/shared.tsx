@@ -4,6 +4,7 @@ import { careerGroupOf } from './navigation';
 import { navigationText as n } from '../../i18n/navigation';
 import { useAppStore } from '../../store';
 import { Page } from '../../ui/Page';
+import { afterNextPaint } from '../../ui/afterPaint';
 import { Icon } from '../../ui/Icon';
 import { Artwork } from '../../ui/Artwork';
 import { clubDress, renderAvatar } from '../../engine/assets/avatar';
@@ -174,6 +175,7 @@ export interface CareerContext {
  */
 export function CareerNav() {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const group = careerGroupOf(pathname);
   const unread = useAppStore((s) => s.world?.inbox.filter((message) => !message.read).length ?? 0);
@@ -191,6 +193,14 @@ export function CareerNav() {
             <NavLink
               to={save ? `${page.path}?save=${save}` : page.path}
               end
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (pathname === page.path) return;
+                // The tab's press paints first; the page renders after (X5a).
+                event.preventDefault();
+                const to = save ? `${page.path}?save=${save}` : page.path;
+                afterNextPaint(() => void navigate(to));
+              }}
               onKeyDown={(event) => {
                 if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
                 event.preventDefault();
@@ -225,12 +235,15 @@ export function CareerPage({
   title,
   description,
   actions,
+  loading: whileLoading,
   children,
 }: {
   title: string;
   description?: string;
   /** Controls beside the page title (view tabs, a status pill), once a career is loaded. */
   actions?: (context: CareerContext) => ReactNode;
+  /** Shown instead of the loading placeholder while a save loads (the hub's cached summary). */
+  loading?: ReactNode;
   children: (context: CareerContext) => ReactNode;
 }) {
   const world = useAppStore((s) => s.world);
@@ -263,7 +276,7 @@ export function CareerPage({
           </p>
         )}
         {loading ? (
-          <CareerLoading />
+          (whileLoading ?? <CareerLoading />)
         ) : !world ? (
           <CareerEmpty />
         ) : !context ? (

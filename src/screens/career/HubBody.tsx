@@ -1,3 +1,6 @@
+import { prefetchMatchday } from './prefetchMatchday';
+import { writeHubSummary } from './hubSummary';
+import { pendingFixtureOf, nextFixtureOf } from './fixtureMemo';
 import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '../../store';
@@ -19,7 +22,7 @@ import {
   type MatchResult,
 } from '../../ui/kit';
 import { CONFIG } from '../../engine/config';
-import { fixtureKind, nextCareerFixture, pendingCareerFixture } from '../../engine/career/fixtures';
+import { fixtureKind } from '../../engine/career/fixtures';
 import { StakeLine } from './stakesUi';
 import { ManagerPlan } from './briefUi';
 import { ObjectivesLine } from './objectivesUi';
@@ -29,7 +32,7 @@ import { cardsLine, disciplineText as d, matchesLabel, scopeLabel } from '../../
 import { lazyPage } from '../../ui/lazyPage';
 import { chooseRecovery } from '../../engine/career/training';
 import { canAnnounceFarewell, retirementState } from '../../engine/career/honours/retirement';
-import { attributeSummary } from '../../engine/strength';
+import { attributeSummary, overallRating } from '../../engine/strength';
 import { clubDress, renderAvatar } from '../../engine/assets/avatar';
 import { recentForms } from '../../engine/career/social/dressing';
 import type { Career, Club, DisciplineScope, Injury, Player, World } from '../../model/domain';
@@ -148,12 +151,15 @@ export function HubContent({
   player,
   club,
   age,
+  description,
 }: {
   world: World;
   career: Career;
   player: Player;
   club: Club | undefined;
   age: number;
+  /** The page's description line, kept in the cached summary. */
+  description?: string;
 }) {
   useChallengeRefresh();
   const error = useAppStore((s) => s.worldError);
@@ -229,6 +235,8 @@ export function HubContent({
     full || world.offers.some((offer) => offer.status === 'terms' || offer.status === 'agreed');
   const inboxActive = full || world.inbox.some((message) => !message.read);
   const league = club ? world.leagues[club.leagueId] : undefined;
+  // Matchday's code and the pitch load while the hub is idle, so Play opens at once.
+  useEffect(() => prefetchMatchday(), []);
   return (
     <div className="flex flex-col gap-5">
       {error && (
@@ -247,6 +255,7 @@ export function HubContent({
           player={player}
           club={club}
           preview={preview}
+          description={description}
           className="flex-[2_1_35rem]"
         />
         <HubPriorities world={world} items={priorities} className="flex-[1_1_18.75rem]" />
@@ -277,7 +286,7 @@ export function HubContent({
       </div>
       {/* Two independent stacks, so a tall card never leaves a hole beside a short one: your
           condition, the table and your ambitions; then your club and the rivalry. */}
-      <div className={cx(row, 'items-start')}>
+      <div className={cx(row, 'cv-below items-start')}>
         <div className="flex min-w-0 flex-[2_1_35rem] flex-col gap-5">
           <Condition world={world} career={career} player={player} />
           {club && league && <LeagueTable world={world} club={club} />}
@@ -297,13 +306,13 @@ export function HubContent({
       )}
       {retirement && <HonoursSummary world={world} className="" />}
       {(inboxActive || pressActive || marketActive) && (
-        <div className={row}>
+        <div className={cx(row, 'cv-below')}>
           {inboxActive && <InboxPreview world={world} />}
           {pressActive && <PressRoom world={world} />}
           {marketActive && <MarketSummary world={world} />}
         </div>
       )}
-      <div className="flex flex-col gap-2.5">
+      <div className="cv-below flex flex-col gap-2.5">
         <h2 className="font-display text-[1.75rem] leading-none sm:sr-only">{c.hub.tiles}</h2>
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-4">
           {!inboxActive && <InboxTile world={world} />}
@@ -443,6 +452,7 @@ function NextMatch({
   player,
   club,
   preview,
+  description,
   className,
 }: {
   world: World;
@@ -450,20 +460,21 @@ function NextMatch({
   player: Player;
   club: Club | undefined;
   preview: AdvancePreview;
+  description?: string;
   className?: string;
 }) {
   const job = useAppStore((s) => s.worldJob);
   const session = useAppStore((s) => s.matchSession);
   const dialog = useUrlDialog('confirm');
   const [params, setParams] = useSearchParams();
-  const pending = pendingCareerFixture(world);
+  const pending = pendingFixtureOf(world);
   // The player's nation's match in an international window they play themselves (0.9.0): it
   // comes before the week, so the club fixture waits behind it.
   const windowFixture = !session && !pending ? pendingWindowFixture(world) : null;
   const honours = useHonoursAction();
   // The match Continue heads for; a fixture this week the player was not picked for is
   // played without them.
-  const fixture = windowFixture ? null : (pending ?? preview.fixture ?? nextCareerFixture(world));
+  const fixture = windowFixture ? null : (pending ?? preview.fixture ?? nextFixtureOf(world));
   // Remember where this advance started, so the hub can summarize what actually happened.
   const advance = (run: () => void) => {
     const next = new URLSearchParams(params);
@@ -599,10 +610,78 @@ function NextMatch({
   const homeSide = fixture ? world.clubs[fixture.homeId] : undefined;
   const awaySide = fixture ? world.clubs[fixture.awayId] : undefined;
   // Both sides' last five in one pass over the world's fixtures.
-  const forms =
-    homeSide && awaySide ? recentForms(world, [homeSide.id, awaySide.id], 5) : undefined;
+  // Once per world: the hub re-renders on every progress message while a week simulates.
+  const homeId = homeSide?.id;
+  const awayId = awaySide?.id;
+  const forms = useMemo(
+    () => (homeId && awayId ? recentForms(world, [homeId, awayId], 5) : undefined),
+    [world, homeId, awayId],
+  );
   const venueName = fixture?.neutral ? null : homeSide?.stadium?.name;
   const enter = c.hub.enterHint.split('{key}');
+  // The cached summary a cold start shows first (hubSummary.ts): this card as it is now.
+  const summaryAction = session
+    ? {
+        label: session.state.match.status === 'finished' ? c.hub.record : c.hub.resume,
+        match: true,
+      }
+    : step === 'play'
+      ? { label: c.hub.tournament.play, match: true }
+      : step === 'continue'
+        ? { label: c.hub.tournament.continue, match: false }
+        : complete
+          ? { label: c.hub.nextSeason, match: false }
+          : windowFixture
+            ? { label: c.hub.window.play, match: true }
+            : pending
+              ? { label: c.hub.play, match: true }
+              : awaitingRecovery
+                ? { label: a.priorities.kinds.recovery, match: false }
+                : { label: fixture ? c.hub.continue : c.hub.continueSeason, match: false };
+  const summaryDetail =
+    fixture && !complete
+      ? [
+          formatGameDate(calendarDate(fixture.date.season, fixture.date.week, fixture.date.day)),
+          venueName,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : undefined;
+  const summaryTitle =
+    !step && !windowFixture && !complete && homeSide && awaySide
+      ? `${homeSide.name} ${t.world.hero.versus} ${awaySide.name}`
+      : (tournament?.title ?? (complete ? c.hub.seasonComplete : c.hub.nextMatch));
+  const { label: actionLabel, match: actionMatch } = summaryAction;
+  useEffect(() => {
+    if (busy) return;
+    writeHubSummary(save, {
+      v: 1,
+      ...(description ? { description } : {}),
+      eyebrow: eyebrow ?? c.hub.nextMatch,
+      title: summaryTitle,
+      ...(summaryDetail ? { detail: summaryDetail } : {}),
+      player: {
+        name: player.name,
+        ...(club ? { club: club.name } : {}),
+        level: career.level,
+        overall: overallRating(player),
+      },
+      action: { label: actionLabel, match: actionMatch },
+    });
+  }, [
+    busy,
+    save,
+    world,
+    description,
+    eyebrow,
+    summaryTitle,
+    summaryDetail,
+    player,
+    club,
+    career.level,
+    actionLabel,
+    actionMatch,
+  ]);
   return (
     <HeroPanel
       markings
