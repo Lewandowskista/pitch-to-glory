@@ -19,7 +19,9 @@ import { CrestImage, PlayerPortrait } from '../career/portraits';
 import { JobProgress } from '../career/jobProgress';
 import { competitionName, leaguePosition, recentForm, windowTitle } from '../career/selectors';
 import { matchFormat, matchText as m } from '../../i18n/match';
-import { formatNumber } from '../../i18n/locale';
+import { formatNumber, plural } from '../../i18n/locale';
+import { growthText as g } from '../../i18n/growth';
+import { hubPriorities } from '../career/agenda';
 import { continueToMatchday, continueTournament } from '../career/actions';
 import { cx } from '../../ui/kit';
 
@@ -487,26 +489,38 @@ export function CareerReportActions({ world }: { world: World }) {
   const job = useAppStore((s) => s.worldJob);
   // The next club fixture, or the window's next match (0.9.0).
   const pending = pendingCareerFixture(world) ?? pendingWindowFixture(world);
+  // The express path (X4): with nothing waiting, Next match goes straight to the pre-match
+  // screen; otherwise the hub's Needs you comes first. Points are spent in the growth beat.
+  const needs = hubPriorities(world, null).filter(
+    (item) => item.group !== 'match' && item.kind !== 'attributes',
+  ).length;
+  const nextClass = needs > 0 ? 'button match-night-button' : 'button play button-lg';
   return (
     <>
+      {needs > 0 && (
+        <Link className="button play button-lg" to="/career" data-testid="report-needs-you">
+          {plural(needs, g.beat.needsYou)}
+          <Icon name="arrow" />
+        </Link>
+      )}
       {pending ? (
         <button
           type="button"
-          className="button play button-lg"
+          className={nextClass}
           disabled={Boolean(job)}
           onClick={() => useAppStore.getState().setCareerResult(null)}
         >
-          {c.report.nextFixture}
+          {g.beat.nextMatch}
           <Icon name="arrow" />
         </button>
       ) : world.phase !== 'complete' ? (
         <button
           type="button"
-          className="button play button-lg"
+          className={nextClass}
           disabled={Boolean(job) || Boolean(world.career!.injury && !world.career!.injury.recovery)}
           onClick={continueToMatchday}
         >
-          {c.report.continue}
+          {g.beat.nextMatch}
           <Icon name="arrow" />
         </button>
       ) : tournamentStep(world) === 'continue' ? (
@@ -520,10 +534,12 @@ export function CareerReportActions({ world }: { world: World }) {
           <Icon name="arrow" />
         </button>
       ) : null}
-      {/* Points to spend are offered beside the level in the report, not in this bar. */}
-      <Link className="button match-night-button" to="/career">
-        {c.report.hub}
-      </Link>
+      {/* Points to spend are offered in the growth beat, not in this bar. */}
+      {needs === 0 && (
+        <Link className="button match-night-button" to="/career">
+          {c.report.hub}
+        </Link>
+      )}
       <div className="basis-full">
         <JobProgress />
       </div>

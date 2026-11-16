@@ -153,7 +153,14 @@ export function hubPriorities(world: World, session: SessionState): Priority[] {
         params: { week: pending.date.week },
       });
   }
-  items.push(...deadlineItems(world));
+  // A decision past its last day has lapsed: it never lingers as a stale task (X4).
+  items.push(
+    ...deadlineItems(world).filter(
+      (item) =>
+        !item.deadline ||
+        (item.deadline.season - world.date.season || item.deadline.week - world.date.week) >= 0,
+    ),
+  );
   // The contract ends with the season: decide before the next one starts.
   if (world.phase === 'complete' && contractExpiring(world))
     items.push({

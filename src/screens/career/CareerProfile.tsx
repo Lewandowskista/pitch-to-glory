@@ -1,3 +1,4 @@
+import { CardPanel } from './growthUi';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -82,6 +83,7 @@ export default function CareerProfile() {
       {(context) => (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
           <ProfileHero {...context} />
+          <CardPanel {...context} />
           {/* Attributes lead; traits, contract and the season sit beside them once both fit. */}
           <div className="flex flex-wrap items-start gap-5">
             <Attributes {...context} />

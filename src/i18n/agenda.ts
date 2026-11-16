@@ -10,6 +10,7 @@ const agendaTextEn = {
     thisWeek: 'By the end of this week',
     noDeadline: 'No deadline',
     count: '{count} waiting',
+    more: plurals({ one: '1 more in the calendar', other: '{count} more in the calendar' }),
     kinds: {
       recovery: 'Choose how to recover',
       resume: 'Finish your match',

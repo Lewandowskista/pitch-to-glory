@@ -22,6 +22,7 @@ import { CoachAdvice } from '../career/CoachAdvice';
 import { competitionName } from '../career/selectors';
 import { selectedSide } from './cam';
 import { LevelUpMoment } from './LevelUpMoment';
+import { GrowthBeat } from './GrowthBeat';
 import { ReportReel } from './reel/ReportReel';
 import { MomentsSection, StorySection } from './ReportStory';
 import { matchStory, momentRecap, pickVariant, reactionKey, xpBreakdown } from './reportData';
@@ -353,6 +354,7 @@ export function Report({
             )}
           </div>
         )}
+        {careerState && outcome && <GrowthBeat world={world!} />}
         <div className="match-report-status" role="status">
           {!career ? (
             <span>{r.friendlyNote}</span>

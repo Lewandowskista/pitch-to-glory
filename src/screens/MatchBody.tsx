@@ -290,6 +290,16 @@ export default function MatchBody() {
     !session && !careerResult && !job,
   );
   const careerFixture = session?.setup.fixture;
+  // Simulate from the hub (X4): `?simulate=1` plays the prepared fixture out headless once.
+  const simulateRequested = params.get('simulate') === '1';
+  useEffect(() => {
+    if (!simulateRequested || status !== 'preview' || !careerFixture) return;
+    const next = new URLSearchParams(params);
+    next.delete('simulate');
+    setParams(next, { replace: true });
+    void simulate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the fixture is ready
+  }, [simulateRequested, status, careerFixture]);
   const pending = world?.career && !session ? pendingCareerFixture(world) : null;
   const tournamentPending =
     world?.career && !session && !pending ? pendingTournamentFixture(world) : null;

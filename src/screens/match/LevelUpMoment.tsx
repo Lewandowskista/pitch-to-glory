@@ -7,6 +7,8 @@ import { reportCopy as r } from '../../i18n/matchReport';
 import { platform } from '../../platform';
 import { audio } from '../../audio';
 import { haptic } from '../../ui/haptics';
+import { growthText as g } from '../../i18n/growth';
+import { applyCoachPlan } from './GrowthBeat';
 
 /** Level-ups this device has shown, kept so a reopened app never shows one again. */
 const SEEN_LIMIT = 30;
@@ -178,14 +180,24 @@ export function LevelUpMoment({
           )}
           <div className="relative flex flex-wrap justify-center gap-2">
             {points > 0 && (
-              <Link
+              // The Coach's plan, pre-selected: one tap spends the points (X2).
+              <button
+                type="button"
                 ref={(node) => {
                   if (node) first.current = node;
                 }}
                 className="match-level-up-link is-solid"
-                to="/career/profile"
+                onClick={() => {
+                  applyCoachPlan();
+                  close();
+                }}
               >
-                {r.levelUp.spend}
+                {g.beat.plan}
+              </button>
+            )}
+            {points > 0 && (
+              <Link className="match-level-up-link" to="/career/profile">
+                {g.beat.customise}
               </Link>
             )}
             {skillPoints > 0 && (

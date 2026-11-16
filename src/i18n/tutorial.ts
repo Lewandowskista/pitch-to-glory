@@ -11,15 +11,15 @@ const tutorialTextEn = {
   week: {
     'next-match': {
       title: 'Your first fixture',
-      body: 'This card shows your next match. Continuing simulates the whole world, week by week, until your club plays.',
+      body: 'Your next match. Play it, or Simulate it. Continue moves the whole world on, week by week, until your club plays.',
     },
     priorities: {
       title: 'What needs you',
-      body: 'Anything waiting for you appears here, most urgent first: recovery, your match, then offers and press questions before they lapse, then unspent points. The calendar shows the whole season.',
+      body: 'At most two things that need you, most urgent first. When nothing does, this card stays away.',
     },
     'player-card': {
       title: 'Your footballer',
-      body: 'Level, XP and unspent points live here. Matches earn XP, and every level brings attribute and skill points to spend.',
+      body: 'Your card: overall, tier and squad status, with the next milestone. Matches earn XP, and every level brings points to spend.',
     },
     training: {
       title: 'Training',
@@ -27,7 +27,7 @@ const tutorialTextEn = {
     },
     'career-nav': {
       title: 'Everything else',
-      body: 'Your career has five sections: Overview, Player, Club, Life and History. Each opens with tabs for its pages, always in the same place. Arrow keys move along them.',
+      body: 'Your career has five sections: Home, Player, Story, Club and More. Each opens with tabs for its pages, always in the same place. Arrow keys move along them.',
     },
     inbox: {
       title: 'Messages',

@@ -73,7 +73,7 @@ const pageLabel = (pathname: string) => {
   return group && label ? `${group.label} · ${label}` : label;
 };
 /**
- * Where the player is, for the top bar: a career page reads "Overview / Hub"; the wizard
+ * Where the player is, for the top bar: a career page reads "Home / Hub"; the wizard
  * "Career / New career"; every other page its own name.
  */
 const crumbOf = (pathname: string): { group?: string; page: string } => {
@@ -263,7 +263,7 @@ export function Shell() {
   const sidebarNav = useRef<HTMLElement>(null);
   const bottomNav = useRef<HTMLElement>(null);
   // The visible count and its spoken form are separate, so the count is always announced
-  // after the destination's name ("Overview, 2 unread") wherever the badge sits.
+  // after the destination's name ("Story, 2 unread") wherever the badge sits.
   const unreadText = (count: number) =>
     count > 0 && <span className="sr-only">, {format(n.unread, { count })}</span>;
   const sidebarLink = (item: Item) => (
@@ -279,18 +279,18 @@ export function Shell() {
       <span>{item.label}</span>
     </NavLink>
   );
-  // Phones: five destinations. With a career, its groups (History sits in More); without
-  // one, the main places. Everything else is one tap away in More.
+  // Phones: five stable tabs (X4). With a career, Home, Player, Story and Club, then More
+  // (its own group, the game's places and utilities); without one, the main places.
   const bottomItems = hasCareer
-    ? CAREER_GROUPS.filter((entry) => entry.id !== 'history').map((entry) => ({
+    ? CAREER_GROUPS.filter((entry) => entry.id !== 'more').map((entry) => ({
         path: groupHome(entry),
         label: entry.label,
         icon: entry.icon,
-        // Matchday is reached from the hub: it belongs to Overview, never to More (X1b).
+        // Matchday is reached from the hub: it belongs to Home, never to More (X1b).
         current:
           group?.id === entry.id ||
-          (entry.id === 'overview' && /^\/match(\/|$)/.test(location.pathname)),
-        count: entry.id === 'overview' ? unread : 0,
+          (entry.id === 'home' && /^\/match(\/|$)/.test(location.pathname)),
+        count: entry.id === 'story' ? unread : 0,
       }))
     : [home, careerItem, matchItem, worldItem].map((item) => ({
         ...item,
@@ -348,7 +348,7 @@ export function Shell() {
                     >
                       <Icon name={entry.icon} />
                       <span>{entry.label}</span>
-                      {entry.id === 'overview' && (
+                      {entry.id === 'story' && (
                         <>
                           <CountBadge count={unread} />
                           {unreadText(unread)}
@@ -677,13 +677,13 @@ function MoreSheet({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only; onClose reads the URL
   }, []);
-  const history = CAREER_GROUPS.find((entry) => entry.id === 'history')!;
+  const more = CAREER_GROUPS.find((entry) => entry.id === 'more')!;
   const sections: { title: string; links: Item[] }[] = [
     ...(hasCareer
       ? [
           {
-            title: history.label,
-            links: history.pages.map((page) => ({ ...page, icon: history.icon })),
+            title: n.career,
+            links: more.pages.map((page) => ({ ...page, icon: more.icon })),
           },
           { title: n.play, links: [matchItem, worldItem, home] },
         ]

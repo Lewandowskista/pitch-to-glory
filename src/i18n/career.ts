@@ -219,6 +219,8 @@ const careerTextEn = {
     matchday: 'Matchday',
     matchdayBody: 'Your club plays this week. Pull on the shirt.',
     play: 'Play matchday',
+    simulateMatch: 'Simulate',
+    storyFeed: 'Latest',
     resume: 'Resume your match',
     record: 'Record your result',
     continue: 'Continue to next matchday',

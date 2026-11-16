@@ -1,12 +1,12 @@
 /**
- * Career navigation (Phase 3.1): five groups of pages. The sidebar (desktop) and the bottom
+ * Career navigation (Phase 3.1, regrouped in release 1.0 X4): five groups of pages. The sidebar (desktop) and the bottom
  * bar (phones) move between groups; each career page opens with its group's page tabs, always
  * in the same place. Pure data, shared by the shell and the career screens.
  */
 import type { IconName } from '../../ui/Icon';
 import { navigationText as n } from '../../i18n/navigation';
 
-export type CareerGroupId = 'overview' | 'player' | 'club' | 'life' | 'history';
+export type CareerGroupId = 'home' | 'player' | 'story' | 'club' | 'more';
 export interface CareerPageLink {
   path: string;
   label: string;
@@ -18,26 +18,41 @@ export interface CareerGroup {
   pages: CareerPageLink[];
 }
 
+const page = (path: string): CareerPageLink => ({ path, label: n.pages[path]! });
+
+/**
+ * Five stable groups (release 1.0, X4): Home, Player, Story, Club and More. Phones show the
+ * first four in the tab bar and More as a sheet; the sidebar lists all five.
+ */
 export const CAREER_GROUPS: readonly CareerGroup[] = [
   {
-    id: 'overview',
-    label: n.groups.overview,
+    id: 'home',
+    label: n.groups.home,
     icon: 'overview',
-    pages: [
-      { path: '/career', label: n.pages['/career']! },
-      { path: '/career/calendar', label: n.pages['/career/calendar']! },
-      { path: '/career/inbox', label: n.pages['/career/inbox']! },
-    ],
+    pages: [page('/career'), page('/career/calendar')],
   },
   {
     id: 'player',
     label: n.groups.player,
     icon: 'player',
     pages: [
-      { path: '/career/profile', label: n.pages['/career/profile']! },
-      { path: '/career/skills', label: n.pages['/career/skills']! },
-      { path: '/career/training', label: n.pages['/career/training']! },
-      { path: '/career/national', label: n.pages['/career/national']! },
+      page('/career/profile'),
+      page('/career/skills'),
+      page('/career/training'),
+      page('/career/wardrobe'),
+      page('/career/rival'),
+    ],
+  },
+  {
+    id: 'story',
+    label: n.groups.story,
+    icon: 'history',
+    pages: [
+      page('/career/inbox'),
+      page('/career/media'),
+      page('/career/chronicle'),
+      page('/career/moments'),
+      page('/career/trophies'),
     ],
   },
   {
@@ -45,32 +60,17 @@ export const CAREER_GROUPS: readonly CareerGroup[] = [
     label: n.groups.club,
     icon: 'club',
     pages: [
-      { path: '/career/club', label: n.pages['/career/club']! },
-      { path: '/career/transfers', label: n.pages['/career/transfers']! },
-      { path: '/career/agent', label: n.pages['/career/agent']! },
+      page('/career/club'),
+      page('/career/transfers'),
+      page('/career/agent'),
+      page('/career/national'),
     ],
   },
   {
-    id: 'life',
-    label: n.groups.life,
+    id: 'more',
+    label: n.groups.more,
     icon: 'life',
-    pages: [
-      { path: '/career/media', label: n.pages['/career/media']! },
-      { path: '/career/rival', label: n.pages['/career/rival']! },
-      { path: '/career/lifestyle', label: n.pages['/career/lifestyle']! },
-      { path: '/career/wardrobe', label: n.pages['/career/wardrobe']! },
-    ],
-  },
-  {
-    id: 'history',
-    label: n.groups.history,
-    icon: 'history',
-    pages: [
-      { path: '/career/trophies', label: n.pages['/career/trophies']! },
-      { path: '/career/chronicle', label: n.pages['/career/chronicle']! },
-      { path: '/career/moments', label: n.pages['/career/moments']! },
-      { path: '/career/legacy', label: n.pages['/career/legacy']! },
-    ],
+    pages: [page('/career/lifestyle'), page('/career/legacy')],
   },
 ];
 

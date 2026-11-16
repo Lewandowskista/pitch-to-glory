@@ -27,6 +27,20 @@
   --color-night-ink: #edf2e7;
   --color-night-muted: #b2c1b5;
   --color-mint: #9ed9b7;
+  /*
+   * Player card tiers (release 1.0, X2): the card is its own collectible surface, the same in
+   * both themes. Each fill carries its ink at 4.5:1 or better (bg-tier-gold text-tier-gold-ink).
+   */
+  --color-tier-bronze: #8a5a32;
+  --color-tier-bronze-ink: #fff3e6;
+  --color-tier-silver: #56626a;
+  --color-tier-silver-ink: #f4f7f8;
+  --color-tier-gold: #c9a227;
+  --color-tier-gold-ink: #1f1600;
+  --color-tier-elite: #1d3f8f;
+  --color-tier-elite-ink: #e9f0ff;
+  --color-tier-icon: #3b1c5a;
+  --color-tier-icon-ink: #f7ecff;
   --spacing: 0.25rem;
   /*
    * Named spacing roles (utilities: gap-helper, mt-action, gap-section, p-panel, min-h-control

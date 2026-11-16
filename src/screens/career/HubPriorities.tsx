@@ -10,26 +10,10 @@ import { plural } from '../../i18n/locale';
 import { Icon } from '../../ui/Icon';
 import { CardTitle, Panel, cx } from '../../ui/kit';
 import { useAppStore } from '../../store';
-import {
-  advanceDigest,
-  type AdvancePreview,
-  type Priority,
-  parseSince,
-  seasonAgenda,
-  withSave,
-} from './agenda';
+import { advanceDigest, type AdvancePreview, type Priority, parseSince, withSave } from './agenda';
 import { ui } from './shared';
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-
-/** Small tags in the coming-up list: a word always says what the colour means. */
-const TAG_TONE = {
-  accent: 'bg-accent-soft text-accent',
-  info: 'bg-art-blue text-info',
-  gold: 'bg-gold text-on-gold',
-  'gold-soft': 'bg-art-gold text-gold-ink',
-  neutral: 'bg-surface-soft text-muted',
-} as const;
 
 /** The action's label, in the player's words. */
 export function priorityLabel(item: Priority): string {
@@ -78,110 +62,92 @@ function priorityDetail(item: Priority): string | null {
   }
 }
 
+/** At most this many items in Needs you (X4): the rest wait in the calendar. */
+const NEEDS_YOU = 2;
 /**
- * Everything waiting for the player, most urgent first: a recovery choice, then the match,
- * then deadlines by date, then unspent points. The match itself is the hero's action, so it
- * appears here only when something outranks it.
+ * What Needs you shows (X4): the waiting items, most urgent first, at most two. The match is
+ * the hero's action, so it appears only when a recovery choice outranks it.
  */
-export function HubPriorities({
-  world,
-  items,
-  className,
-}: {
-  world: World;
-  items: Priority[];
-  className?: string;
-}) {
+export function needsYouItems(items: Priority[]): Priority[] {
+  const first = items[0];
+  return items
+    .filter((item) => item.group !== 'match' || first?.group === 'recovery')
+    .slice(0, NEEDS_YOU);
+}
+
+/**
+ * Needs you (X4): at most two one-tap items — a recovery choice, then deadlines by date, then
+ * unspent points — hidden when nothing needs the player. Items past their week never show.
+ */
+export function NeedsYou({ world, items }: { world: World; items: Priority[] }) {
   const [params] = useSearchParams();
   const save = params.get('save');
-  const first = items[0];
-  const shown = items.filter((item) => item.group !== 'match' || first?.group === 'recovery');
+  const shown = needsYouItems(items);
+  if (!shown.length) return null;
+  const more = items.length - shown.length - (items.some((item) => item.group === 'match') ? 1 : 0);
   return (
     <Panel
       id="priorities"
       data-tour="priorities"
       aria-labelledby="priorities-heading"
-      className={cx('flex flex-col gap-3', className)}
+      className="flex flex-col gap-2"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <CardTitle id="priorities-heading">{a.priorities.title}</CardTitle>
-        {shown.length > 0 && (
-          <span className="shrink-0 text-sm font-semibold text-muted">
-            {format(a.priorities.count, { count: shown.length })}
-          </span>
-        )}
-      </div>
-      {shown.length ? (
-        <ol className="motion-list -mx-2 grid grid-cols-[minmax(0,1fr)] gap-1">
-          {shown.map((item, index) => {
-            const detail = priorityDetail(item);
-            const urgent = item.group === 'recovery' || item.group === 'match';
-            const deadline =
-              item.deadline && item.group === 'deadline'
-                ? item.deadline.week === world.date.week &&
-                  item.deadline.season === world.date.season
-                  ? a.priorities.thisWeek
-                  : format(a.priorities.by, { week: item.deadline.week })
-                : null;
-            return (
-              <li key={item.id}>
-                <Link
-                  to={withSave(item.to, save)}
+      <CardTitle id="priorities-heading">{a.priorities.title}</CardTitle>
+      <ol className="motion-list -mx-2 grid grid-cols-[minmax(0,1fr)] gap-1">
+        {shown.map((item, index) => {
+          const detail = priorityDetail(item);
+          const urgent = item.group === 'recovery' || item.group === 'match';
+          const deadline =
+            item.deadline && item.group === 'deadline'
+              ? item.deadline.week === world.date.week && item.deadline.season === world.date.season
+                ? a.priorities.thisWeek
+                : format(a.priorities.by, { week: item.deadline.week })
+              : null;
+          return (
+            <li key={item.id}>
+              <Link
+                to={withSave(item.to, save)}
+                className={cx(
+                  'group flex min-h-12 items-center gap-3 rounded-control px-2 py-2 transition-colors',
+                  index === 0 && urgent ? 'bg-art-gold hover:bg-art-gold' : 'hover:bg-surface-soft',
+                )}
+              >
+                <span
+                  aria-hidden="true"
                   className={cx(
-                    'group flex min-h-12 items-center gap-3 rounded-control px-2 py-2 transition-colors',
-                    index === 0 && urgent
-                      ? 'bg-art-gold hover:bg-art-gold'
-                      : 'hover:bg-surface-soft',
+                    'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.8125rem] font-extrabold',
+                    urgent ? 'bg-gold text-on-gold' : 'bg-surface-soft text-ink',
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cx(
-                      'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.8125rem] font-extrabold',
-                      urgent ? 'bg-gold text-on-gold' : 'bg-surface-soft text-ink',
-                    )}
-                  >
-                    {index + 1}
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm leading-snug font-bold">
+                    {priorityLabel(item)}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm leading-snug font-bold">
-                      {priorityLabel(item)}
+                  {(detail || deadline) && (
+                    <span className="block text-xs text-muted">
+                      {[detail, deadline].filter(Boolean).join(' · ')}
                     </span>
-                    {(detail || deadline) && (
-                      <span className="block text-xs text-muted">
-                        {[detail, deadline].filter(Boolean).join(' · ')}
-                      </span>
-                    )}
-                  </span>
-                  <Icon
-                    name="arrow"
-                    className="h-4 w-4 shrink-0 text-muted transition-transform motion-safe:group-hover:translate-x-0.5"
-                  />
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="flex items-center gap-3 rounded-control bg-accent-soft px-3.5 py-3 text-sm text-ink">
-          <span
-            aria-hidden="true"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-on-accent"
-          >
-            <Icon name="check" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0">{a.priorities.empty}</span>
-        </p>
-      )}
-      <ComingUp world={world} />
-      <div className="mt-auto">
+                  )}
+                </span>
+                <Icon
+                  name="arrow"
+                  className="h-4 w-4 shrink-0 text-muted transition-transform motion-safe:group-hover:translate-x-0.5"
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      {more > 0 && (
         <Link
-          className="text-button -ml-3 inline-flex items-center gap-1"
+          className="text-button -ml-3 inline-flex items-center gap-1 self-start"
           to={withSave('/career/calendar', save)}
         >
-          {a.priorities.calendar}
+          {plural(more, a.priorities.more)}
         </Link>
-      </div>
+      )}
     </Panel>
   );
 }
@@ -378,94 +344,5 @@ export function AdvanceDigest({ world }: { world: World }) {
         </button>
       </div>
     </Panel>
-  );
-}
-
-/**
- * The next few dated events after this week, on wide screens where the column has room: the
- * calendar holds the full list.
- */
-function ComingUp({ world }: { world: World }) {
-  if (world.phase === 'complete') return null;
-  const clubId = world.players[world.career!.playerId]?.clubId;
-  const lines: {
-    key: string;
-    week: number;
-    text: string;
-    tag?: string;
-    tone?: keyof typeof TAG_TONE;
-  }[] = [];
-  for (const week of seasonAgenda(world)) {
-    if (week.week <= world.date.week) continue;
-    for (const [index, entry] of week.entries.entries()) {
-      const key = `${week.week}:${index}`;
-      if (entry.kind === 'fixture') {
-        const home = entry.fixture.homeId === clubId;
-        const opponent = world.clubs[home ? entry.fixture.awayId : entry.fixture.homeId];
-        const league = Boolean(world.leagues[entry.fixture.competitionId]);
-        lines.push({
-          key,
-          week: week.week,
-          text: opponent?.name ?? '',
-          tag: !league
-            ? a.priorities.tags.cup
-            : entry.fixture.neutral
-              ? a.priorities.tags.neutral
-              : home
-                ? a.priorities.tags.home
-                : a.priorities.tags.away,
-          tone: !league ? 'gold' : home ? 'accent' : 'info',
-        });
-      } else if (entry.kind === 'window-opens' || entry.kind === 'window-closes')
-        lines.push({
-          key,
-          week: week.week,
-          text: entry.kind === 'window-opens' ? a.calendar.windowOpens : a.calendar.windowCloses,
-          tag: a.priorities.tags.window,
-          tone: 'gold-soft',
-        });
-      else if (entry.kind === 'international')
-        lines.push({ key, week: week.week, text: a.calendar.international, tone: 'neutral' });
-      else if (entry.kind === 'fit')
-        lines.push({
-          key,
-          week: week.week,
-          text: a.calendar.fit,
-          tag: a.priorities.tags.fit,
-          tone: 'accent',
-        });
-      else if (entry.kind === 'season-end')
-        lines.push({ key, week: week.week, text: a.calendar.seasonEnd });
-    }
-    if (lines.length >= 4) break;
-  }
-  if (!lines.length) return null;
-  return (
-    <div className="mt-2 hidden border-t border-line pt-3.5 lg:block">
-      <h3 className="text-[0.8125rem] font-bold">{a.priorities.comingUp}</h3>
-      <ul className="mt-1">
-        {lines.slice(0, 4).map((line) => (
-          <li
-            key={line.key}
-            className="flex items-center gap-3 border-b border-line/60 py-2 text-sm last:border-b-0"
-          >
-            <span className="w-16 shrink-0 text-xs font-semibold text-muted">
-              {format(c.common.week, { week: line.week })}
-            </span>
-            <span className="min-w-0 flex-1 break-words">{line.text}</span>
-            {line.tag && (
-              <span
-                className={cx(
-                  'shrink-0 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold',
-                  TAG_TONE[line.tone ?? 'neutral'],
-                )}
-              >
-                {line.tag}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

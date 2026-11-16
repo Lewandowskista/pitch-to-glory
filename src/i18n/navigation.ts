@@ -5,11 +5,11 @@ import { LOCALE, type Translations } from './locale';
  */
 const navigationTextEn = {
   groups: {
-    overview: 'Overview',
+    home: 'Home',
     player: 'Player',
+    story: 'Story',
     club: 'Club',
-    life: 'Life',
-    history: 'History',
+    more: 'More',
   },
   pages: {
     '/career': 'Hub',
@@ -36,9 +36,10 @@ const navigationTextEn = {
   more: 'More',
   moreTitle: 'More',
   play: 'Play',
+  career: 'Your life',
   app: 'Game',
   close: 'Close',
-  moreHint: 'Start a career to add your trophies, chronicle and best moments here.',
+  moreHint: 'Start a career to add your lifestyle and legacy here.',
   unread: '{count} unread',
 } as const;
 export const navigationText = (

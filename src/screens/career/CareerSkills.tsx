@@ -1,3 +1,4 @@
+import { growthText as g } from '../../i18n/growth';
 import {
   useEffect,
   useMemo,
@@ -464,9 +465,14 @@ function SkillTree({ world, career, player }: { world: World; career: Career; pl
                     id={`branch-${lane.branch}`}
                     className="font-display text-[1.375rem] leading-none font-normal tracking-[0.02em]"
                   >
-                    {c.branches[lane.branch]}
+                    {/* Branches read as the identity they build (X2): "Poacher · Finishing". */}
+                    {g.archetypes[lane.branch] ?? c.branches[lane.branch]}
+                    <span className="ml-2 font-sans text-xs font-semibold tracking-normal text-muted">
+                      {c.branches[lane.branch]}
+                    </span>
                   </h3>
                   <span className="text-xs font-semibold text-muted">
+                    {unlocked > 0 && `${format(g.card.rank, { rank: unlocked })} · `}
                     {format(c.skills.laneCount, { count: unlocked, total: lane.nodes.length })}
                   </span>
                 </div>
