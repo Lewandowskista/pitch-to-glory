@@ -510,14 +510,6 @@ function applyEffects(world: World, story: StoryState, effects: StoryEffects): v
     adjustRelationship(world, 'fans', clubId, effects.oldFans);
 }
 
-/** The open story (offered or waiting), if any. */
-export function openStory(world: World): StoryState | null {
-  return (
-    world.career?.stories?.find((story) => story.status === 'offered') ??
-    world.career?.stories?.find((story) => story.status === 'waiting') ??
-    null
-  );
-}
 /** The story awaiting the player's choice, if any. */
 export function offeredStory(world: World): StoryState | null {
   return world.career?.stories?.find((story) => story.status === 'offered') ?? null;

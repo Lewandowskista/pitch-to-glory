@@ -28,7 +28,8 @@ export interface FixtureStake {
 /** Table stakes wait until every club has played this many league games. */
 const SETTLED = 3;
 
-function zones(league: League, rows: number): { promotion: number; relegation: number } {
+/** The last promotion place and the first relegation place of a league table. */
+export function leagueZones(league: League, rows: number): { promotion: number; relegation: number } {
   const listed = league.zones ?? [];
   const promotion = listed.length
     ? Math.max(0, ...listed.filter((zone) => zone.kind === 'promotion').map((zone) => zone.to))
@@ -53,7 +54,7 @@ function tableStakes(world: World, fixture: Fixture, clubId: string): FixtureSta
   if (!rank || !opponentRank) return [];
   const points = rows[rank - 1]!.points;
   const pointsAt = (place: number) => rows[place - 1]?.points ?? 0;
-  const { promotion, relegation } = zones(league, rows.length);
+  const { promotion, relegation } = leagueZones(league, rows.length);
   const opponent = { opponent: world.clubs[opponentId]?.name ?? '', rank: opponentRank };
   const stakes: FixtureStake[] = [];
   if (rank <= 2 && opponentRank <= 2) stakes.push({ kind: 'top-clash', params: opponent });

@@ -905,6 +905,37 @@ export const CONFIG = {
       nightOutRisk: 0.25,
       envyRatio: 1.3,
     },
+    /**
+     * Your career story (release 1.0, X3): the recurring cast, story memory, the season's
+     * chapters, milestone scenes and the loyalty digest. Pure derivations; see BALANCING.md.
+     */
+    story: {
+      /** The mentor: the most senior leader in the squad, at least this old. */
+      mentorAge: 29,
+      /** A generated family member is this much older than the player. */
+      familyAgeGap: 27,
+      journalistAge: 41,
+      /** A memory is recalled while it is at most this many seasons old. */
+      memorySeasons: 1,
+      /** Share of cards recalling a memory that is not their speaker's own. */
+      generalRecall: 0.5,
+      /** The season's twist and finale start at these shares of its weeks. */
+      twistAt: 0.4,
+      finaleAt: 0.75,
+      /** A chapter card and a milestone scene stay new for this many weeks. */
+      freshWeeks: 1,
+      /** Appearances that make the hundred-appearance scene. */
+      appearances: 100,
+      /** A dream move: to a top-tier club at least this much bigger. */
+      dreamGap: 10,
+      /**
+       * Declared loyalty (6.7): offers from clubs less than this much bigger are turned
+       * down for the player and summed up in the weekly digest; a bigger club still asks.
+       */
+      loyaltyGap: 15,
+      /** The finale's title race: within this many points of first. */
+      raceGap: 6,
+    },
     review: {
       weights: {
         playingTime: 30,

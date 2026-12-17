@@ -75,6 +75,20 @@ export function captaincyStanding(world: World, clubId: string, managerId: strin
     .reduce((sum, fact) => sum + (F.captaincy[fact.kind] ?? 0), 0);
 }
 
+/**
+ * Whether the player has declared this season that they are staying at their club (a
+ * story's commitment, or "Not interested in moving this season" on Transfers).
+ */
+export function loyalThisSeason(world: World): boolean {
+  const clubId = world.players[world.career?.playerId ?? '']?.clubId;
+  return (world.career?.facts ?? []).some(
+    (fact) =>
+      fact.kind === 'declared-loyalty' &&
+      fact.clubId === clubId &&
+      fact.season === world.date.season,
+  );
+}
+
 /** Whether a story kind is resting: told within its cooldown of seasons. */
 export function storyResting(world: World, kind: string): boolean {
   const cooldown = F.cooldown[kind] ?? 1;
