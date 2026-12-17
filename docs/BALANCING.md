@@ -1131,3 +1131,24 @@ Settings until the music plays: before, a 3.4 s audio-worker task and music afte
 about 15 ms of worker time and music after 0.4 s. The main thread spends about 210 ms either
 way, of which about 130 ms is the browser constructing Howler's `AudioContext` on the gesture;
 the game's own audio code takes a few milliseconds.
+
+## Your career story (release 1.0, X3)
+
+All constants are in `CONFIG.career.story`; the story layer only reads the world.
+
+- **Cast.** The mentor is the squad's highest-leadership player aged `mentorAge` (29) or more.
+  The journalist (aged `journalistAge`) is seeded by world seed, player and the club's country,
+  so a move abroad brings a new one. The family member is `familyAgeGap` years older than the
+  player, or the parent for a child of an earlier player.
+- **Memory.** A memory is recalled while at most `memorySeasons` (1) seasons old and never in
+  the week it was made. The speaker's own memory comes first; otherwise the newest memory is
+  recalled on `generalRecall` (50%) of cards, by a hash of the card id.
+- **Chapters.** Chapter 2 starts at `twistAt` (40%) of the season's weeks, chapter 3 at
+  `finaleAt` (75%). A title race is first place or within `raceGap` (6) points.
+- **Milestones.** A scene stays new for `freshWeeks` (1) weeks. The hundred-appearance scene
+  uses `appearances`; a dream move is to a top-tier club at least `dreamGap` (10) reputation bigger.
+- **Loyalty.** After "Not interested in moving this season", transfer, loan and pre-contract
+  offers from clubs less than `loyaltyGap` (15) reputation bigger are declined for the player
+  in the week they arrive; a much bigger club still asks.
+- **Routine press.** New careers start with the team-first tone answering win, loss, goal and
+  big-match questions; moves, rivals, droughts and rumours still wait for the player.

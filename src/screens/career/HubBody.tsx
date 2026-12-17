@@ -106,6 +106,10 @@ const AmbitionsCard = lazyPage(() =>
 const StoryCard = lazyPage(() =>
   import('./storyletsUi').then((module) => ({ default: module.StoryCard })),
 );
+/** A milestone scene, the season's chapter and the rival's line, when one is new. */
+const StoryBeats = lazyPage(() =>
+  import('./chapterUi').then((module) => ({ default: module.StoryBeats })),
+);
 /** The end-of-season review, shown once a season is complete. */
 const SeasonReviewPanel = lazyPage(() =>
   import('./reviewUi').then((module) => ({ default: module.SeasonReviewPanel })),
@@ -215,10 +219,15 @@ export function HubContent({
           <GrowthStrip world={world} career={career} player={player} club={club} age={age} />
         </div>
       </div>
+      {/* Landmarks, the season's chapter and the rival wait below the first view. */}
+      <Suspense fallback={null}>
+        <StoryBeats world={world} />
+      </Suspense>
       {/* An injury, a ban or a rushed return: the condition card, with the recovery choice. */}
       <Condition world={world} career={career} player={player} />
       {/* The week's story follows the match, so the next action stays in the first view. */}
-      {career.stories?.some((story) => story.status !== 'resolved') && (
+      {(career.stories?.some((story) => story.status !== 'resolved') ||
+        world.media.some((item) => item.choices.length > 0 && item.answer === null)) && (
         <Suspense fallback={null}>
           <StoryCard world={world} />
         </Suspense>

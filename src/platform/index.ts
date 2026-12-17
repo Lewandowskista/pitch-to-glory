@@ -85,7 +85,8 @@ export type DeviceRecord =
   | 'match-report-3'
   | 'hub-summary-1'
   | 'hub-summary-2'
-  | 'hub-summary-3';
+  | 'hub-summary-3'
+  | 'story-seen';
 /**
  * Where each record lives on the web. The release and draft keys predate the adapter
  * (release 1.0 step 4.8 moved them behind it) and keep their names, so nothing is lost.
@@ -101,6 +102,8 @@ const RECORDS: Record<DeviceRecord, { key: string; session?: true }> = {
   'hub-summary-1': { key: 'ptg-hub-summary-1' },
   'hub-summary-2': { key: 'ptg-hub-summary-2' },
   'hub-summary-3': { key: 'ptg-hub-summary-3' },
+  // Chapter cards and milestone scenes already shown on this device (X3, screens/career/storySeen.ts).
+  'story-seen': { key: 'ptg-story-seen' },
 };
 /** Private windows and blocked storage can throw on any access, including the lookup. */
 const recordStorage = (key: DeviceRecord): Storage => {
