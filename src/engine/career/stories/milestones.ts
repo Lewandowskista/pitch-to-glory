@@ -8,6 +8,8 @@
 import type { GameDate, World } from '../../../model/domain';
 import { CONFIG } from '../../config';
 import { getSeasonWeeks } from '../../world/calendar';
+import { overallRating } from '../../strength';
+import { CARD_TIERS, cardTier, type CardTier } from '../card';
 
 const C = CONFIG.career.story;
 
@@ -133,4 +135,30 @@ export function freshMilestone(world: World): Milestone | null {
     return since >= 0 && since <= C.freshWeeks;
   });
   return recent.at(-1) ?? null;
+}
+
+/**
+ * Which milestones get a full-screen scene (the owner's choice for X3): the first trophy and
+ * retirement, and a new card tier. Every other milestone stays an inline card on the hub.
+ */
+export const SCENE_MILESTONES: ReadonlySet<MilestoneKind> = new Set(['first-trophy', 'retirement']);
+export const isSceneMilestone = (kind: MilestoneKind): boolean => SCENE_MILESTONES.has(kind);
+
+/** The card tiers that earn a scene: Silver and up (Bronze is where every career starts). */
+export const SCENE_TIERS: readonly CardTier[] = CARD_TIERS.filter((tier) => tier !== 'bronze');
+
+/**
+ * The highest card tier the career player holds that has not had its scene yet, or null.
+ * `seen` says whether a tier's scene was already shown on this device.
+ */
+export function freshTierScene(
+  world: World,
+  seen: (tier: CardTier) => boolean,
+): { tier: CardTier; overall: number } | null {
+  const player = world.players[world.career?.playerId ?? ''];
+  if (!player) return null;
+  const overall = overallRating(player);
+  const held = cardTier(overall);
+  if (!SCENE_TIERS.includes(held) || seen(held)) return null;
+  return { tier: held, overall };
 }

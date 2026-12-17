@@ -60,6 +60,10 @@ const storyHubTextEn = {
       'dream-move': 'You have signed for {club}. The big stage is yours now.',
       retirement: 'The boots go on the shelf. What a story it has been.',
     } as Record<string, string>,
+    tier: {
+      title: '{tier} card',
+      line: 'Your overall reached {overall}. You are a {tier} card now.',
+    },
     share: 'Share',
     shared: 'Shared.',
     saved: 'Saved as an image.',

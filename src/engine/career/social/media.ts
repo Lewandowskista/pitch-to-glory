@@ -2,6 +2,7 @@ import { addFact } from '../facts';
 import type {
   CareerMatchRecord,
   Club,
+  Fixture,
   MediaChoice,
   MediaEffects,
   MediaItem,
@@ -9,7 +10,8 @@ import type {
   World,
 } from '../../../model/domain';
 import { createRng, type Rng } from '../../rng';
-import { fixtureKind } from '../fixtures';
+import { chapterWeeks } from '../stories/chapters';
+import { fixtureStakes, type StakeKind } from '../stakes';
 import { adjustRelationship, nextId, postMessage } from '../market/records';
 import { addWeeks, compareDates, today } from '../market/rules';
 import { adjustCliques, adjustMood } from './dressing';
@@ -26,14 +28,44 @@ import { careerClub, careerPlayer, S } from './rules';
 
 const MD = S.media;
 
+/** Stakes that make a match big enough for the press to ask the player in person (X3). */
+const BIG_MATCH_STAKES: ReadonlySet<StakeKind> = new Set(['final', 'derby']);
+/** Table stakes that count only in the run-in: a title, promotion or relegation decider. */
+const DECIDER_STAKES: ReadonlySet<StakeKind> = new Set([
+  'top-clash',
+  'go-top',
+  'into-promotion',
+  'escape-drop',
+]);
+
+/**
+ * Whether the press asks the player before this fixture: a cup final, a derby (the same
+ * city), or a title, promotion or relegation decider in the season's run-in. Every other
+ * match is answered for the player. See `bigMatchesAsked` for the season's limit.
+ */
+export function isBigMatchPress(world: World, fixture: Fixture): boolean {
+  const stakes = fixtureStakes(world, fixture);
+  if (stakes.some((stake) => BIG_MATCH_STAKES.has(stake.kind))) return true;
+  const runIn = world.date.week >= chapterWeeks(world)[2] - 1;
+  return runIn && stakes.some((stake) => DECIDER_STAKES.has(stake.kind));
+}
+
+/** Big-match questions put to the player so far this season. */
+export function bigMatchesAsked(world: World): number {
+  return world.media.filter(
+    (item) =>
+      item.kind === 'press' && item.textKey === 'bigmatch' && item.date.season === world.date.season,
+  ).length;
+}
+
 /** Press topics and their answers. Effects are shown to the player before they choose. */
 export type PressTopic =
   'win' | 'loss' | 'goal' | 'dropped' | 'rumour' | 'request' | 'newclub' | 'rival' | 'bigmatch';
 /**
- * Routine press (review phase 5): after a match and before a big one. These a player can have
+ * Routine press (review phase 5): after a match. These a player can have
  * answered for them in a chosen tone; questions about moves, rivals or selection always wait.
  */
-export const ROUTINE_PRESS: ReadonlySet<PressTopic> = new Set(['win', 'loss', 'goal', 'bigmatch']);
+export const ROUTINE_PRESS: ReadonlySet<PressTopic> = new Set(['win', 'loss', 'goal']);
 const effect = (partial: Partial<MediaEffects>): MediaEffects => ({
   fame: 0,
   trust: 0,
@@ -490,7 +522,8 @@ function pickPress(world: World, rng: Rng, matches: CareerMatchRecord[]): void {
   );
   if (
     next &&
-    ['final', 'tie'].includes(fixtureKind(world, next)) &&
+    bigMatchesAsked(world) < MD.bigMatchesPerSeason &&
+    isBigMatchPress(world, next) &&
     rng.next() < MD.bigMatchChance
   ) {
     const opponent = world.clubs[next.homeId === club.id ? next.awayId : next.homeId]!;

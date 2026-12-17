@@ -1497,7 +1497,9 @@ export const CONFIG = {
         pressChance: 0.5,
         rivalPressChance: 0.1,
         rumourChance: 0.2,
-        bigMatchChance: 0.6,
+        /** Before a cup final, a derby or a decider the press asks the player, at most this often a season. */
+        bigMatchChance: 1,
+        bigMatchesPerSeason: 3,
         coverageDecay: 0.8,
         likesPerFame: 0.5,
       },

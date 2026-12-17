@@ -19,7 +19,20 @@ import {
 } from '../src/engine/career/stories/cards';
 import { careerMemories, recallFor, MEMORY_ROLES } from '../src/engine/career/stories/memory';
 import { chapterWeeks, seasonChapter } from '../src/engine/career/stories/chapters';
-import { careerMilestones, freshMilestone } from '../src/engine/career/stories/milestones';
+import {
+  careerMilestones,
+  freshMilestone,
+  freshTierScene,
+  isSceneMilestone,
+  SCENE_TIERS,
+} from '../src/engine/career/stories/milestones';
+import { marketWeek } from '../src/engine/career/market/week';
+import { bigMatchesAsked, isBigMatchPress, mediaWeek } from '../src/engine/career/social/media';
+import { CONFIG } from '../src/engine/config';
+import { overallRating } from '../src/engine/strength';
+import { cardTier } from '../src/engine/career/card';
+import type { Fixture } from '../src/model/domain';
+import { createRng } from '../src/engine/rng';
 import { initialSocial } from '../src/engine/career/social/week';
 import { storyText as s } from '../src/i18n/story';
 import { storyHubText as h } from '../src/i18n/storyHub';
@@ -252,6 +265,149 @@ describe('milestone scenes', () => {
     expect(freshMilestone(world)?.kind).toBe('debut');
     world.date = { ...world.date, week: world.date.week + 5 };
     expect(freshMilestone(world)).toBeNull();
+  });
+});
+
+describe('milestone scenes: full screen or inline (X3 defaults)', () => {
+  it('gives only the first trophy and retirement a full-screen scene', () => {
+    const full = ['first-trophy', 'retirement'] as const;
+    for (const kind of Object.keys(h.milestones.titles)) {
+      expect(isSceneMilestone(kind as never), kind).toBe((full as readonly string[]).includes(kind));
+    }
+  });
+
+  it('gives a scene to Silver, Gold, Elite and Icon, once each, and never to Bronze', () => {
+    expect(SCENE_TIERS).toEqual(['silver', 'gold', 'elite', 'icon']);
+    const world = clone(start);
+    const player = world.players[world.career!.playerId]!;
+    const held = cardTier(overallRating(player));
+    const fresh = freshTierScene(world, () => false);
+    if (held === 'bronze') expect(fresh).toBeNull();
+    else expect(fresh?.tier).toBe(held);
+    // Once shown, the same tier does not come back.
+    expect(freshTierScene(world, () => true)).toBeNull();
+    // Lift every attribute: the card becomes a new, higher tier, which gets its own scene.
+    for (const key of Object.keys(player.attributes) as (keyof typeof player.attributes)[])
+      (player.attributes as Record<string, number>)[key] = 95;
+    const lifted = freshTierScene(world, (tier) => tier === held);
+    expect(lifted?.tier).toBe('icon');
+    expect(lifted?.overall).toBeGreaterThanOrEqual(88);
+  });
+});
+
+describe('big-match press (X3 defaults)', () => {
+  const ownFixtures = (world: World): Fixture[] => {
+    const id = world.career!.playerId;
+    const clubId = world.players[id]!.clubId!;
+    return Object.values(world.fixtures)
+      .filter((f) => (f.homeId === clubId || f.awayId === clubId) && !f.tieId && !f.phaseId)
+      .sort((a, b) => a.date.week - b.date.week);
+  };
+
+  it('asks before a derby, not before an ordinary league match', () => {
+    const world = clone(start);
+    const [plain] = ownFixtures(world);
+    const own = world.clubs[world.players[world.career!.playerId]!.clubId!]!;
+    const other = world.clubs[plain!.homeId === own.id ? plain!.awayId : plain!.homeId]!;
+    other.city = own.city === 'Elsewhere' ? 'Nowhere' : 'Elsewhere';
+    expect(isBigMatchPress(world, plain!)).toBe(false);
+    other.city = own.city;
+    expect(isBigMatchPress(world, plain!)).toBe(true);
+  });
+
+  function askedWeek(world: World, fixture: Fixture): boolean {
+    const before = world.media.length;
+    world.date = { ...world.date, week: fixture.date.week - 1 };
+    mediaWeek(world, createRng('press'), []);
+    return world.media.slice(before).some((item) => item.textKey === 'bigmatch');
+  }
+
+  it('puts the question to the player, unanswered, and answers routine topics itself', () => {
+    const world = clone(start);
+    const [plain] = ownFixtures(world);
+    const own = world.clubs[world.players[world.career!.playerId]!.clubId!]!;
+    world.clubs[plain!.homeId === own.id ? plain!.awayId : plain!.homeId]!.city = own.city;
+    expect(askedWeek(world, plain!)).toBe(true);
+    const item = world.media.find((entry) => entry.textKey === 'bigmatch')!;
+    expect(item.answer).toBeNull();
+    expect(item.choices.length).toBeGreaterThan(0);
+  });
+
+  it('asks about an ordinary match never, and about big ones at most three times a season', () => {
+    const world = clone(start);
+    const [plain] = ownFixtures(world);
+    expect(askedWeek(clone(world), plain!)).toBe(false);
+    const own = world.clubs[world.players[world.career!.playerId]!.clubId!]!;
+    world.clubs[plain!.homeId === own.id ? plain!.awayId : plain!.homeId]!.city = own.city;
+    for (let n = 0; n < CONFIG.career.social.media.bigMatchesPerSeason; n++)
+      world.media.push({
+        id: `media:old:${n}`,
+        date: { ...world.date, week: 1 },
+        kind: 'press',
+        author: 'journalist',
+        authorName: 'Press',
+        textKey: 'bigmatch',
+        params: {},
+        sentiment: 0,
+        likes: 0,
+        choices: [],
+        answer: 'x',
+        expires: null,
+      });
+    expect(bigMatchesAsked(world)).toBe(CONFIG.career.social.media.bigMatchesPerSeason);
+    expect(askedWeek(world, plain!)).toBe(false);
+  });
+});
+
+describe('declared loyalty inside marketWeek (X3 defaults)', () => {
+  it('turns down a bid from a club under the loyalty gap, and still asks about a much bigger one', () => {
+    const market = CONFIG.career.market.scouting as { offerChance: number };
+    const chance = market.offerChance;
+    market.offerChance = 1;
+    try {
+      const world = applyMarketAction(clone(start), { type: 'stay' }).world;
+      const own = world.clubs[world.players[world.career!.playerId]!.clubId!]!;
+      const gap = CONFIG.career.story.loyaltyGap;
+      const [near, far] = Object.values(world.clubs).filter(
+        (club) => club.id !== own.id && club.leagueId !== own.leagueId,
+      );
+      near!.reputation = own.reputation + gap - 5;
+      far!.reputation = own.reputation + gap + 10;
+      for (const club of [near!, far!])
+        world.scouting.push({
+          id: `scout:${club.id}`,
+          clubId: club.id,
+          playerId: world.career!.playerId,
+          kind: 'transfer',
+          started: { ...world.date },
+          weeksObserved: 6,
+          confidence: 100,
+          stage: 'offer',
+          lastOffer: null,
+        });
+      const seen = { near: new Set<string>(), far: new Set<string>() };
+      for (let week = 1; week <= 30; week++) {
+        world.date = { ...world.date, week };
+        marketWeek(world, []);
+        for (const offer of world.offers) {
+          if (offer.kind === 'renewal') continue;
+          if (offer.clubId === near!.id) seen.near.add(`${offer.id}:${offer.status}`);
+          if (offer.clubId === far!.id) seen.far.add(`${offer.id}:${offer.status}`);
+        }
+      }
+      const statuses = (set: Set<string>) => [...set].map((entry) => entry.split(':').pop());
+      expect(seen.near.size, 'a near bid arrived').toBeGreaterThan(0);
+      // Nothing from the near club is left waiting: every bid was turned down for the player.
+      expect(statuses(seen.near).every((status) => status === 'declined' || status === 'expired')).toBe(
+        true,
+      );
+      for (const offer of world.offers.filter((o) => o.clubId === near!.id))
+        expect(world.inbox.some((message) => message.actionId === offer.id)).toBe(false);
+      // A much bigger club is not turned away: its offer stays open for the player to answer.
+      if (seen.far.size) expect(statuses(seen.far)).toContain('terms');
+    } finally {
+      market.offerChance = chance;
+    }
   });
 });
 
