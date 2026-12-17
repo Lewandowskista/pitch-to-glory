@@ -658,6 +658,7 @@ const engineTextEn: Record<string, string> = {
     Object.entries(pitchNames).map(([state, name]) => [`match.factor.pitch.${state}`, name]),
   ),
   'match.factor.limit': 'Probability limit',
+  'match.factor.floor': 'A clear sight of it',
   // Opponent identity and the preferred foot (match-19).
   'match.factor.style.press': 'Their pressing',
   'match.factor.style.counter': 'Their deep block',

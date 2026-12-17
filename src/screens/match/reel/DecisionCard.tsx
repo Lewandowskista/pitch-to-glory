@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import type { KeyMoment } from '../../../model/domain';
-import type { MatchSession } from '../../../engine/match/core';
+import { optionStakes, type MatchSession } from '../../../engine/match/core';
 import { reelCardText as r } from '../../../i18n/reelCard';
 import { matchText as m, matchFormat } from '../../../i18n/match';
 import { careerText as c } from '../../../i18n/career';
 import { Factors } from '../Shared';
 import { choiceWorth } from '../choices';
-import { decisionCard, type CardModel } from './card';
+import { decisionCard, type CardModel, type CardOption } from './card';
 import { currentChain } from './chain';
 import { ARROW_COLOURS } from './geometry';
 
@@ -83,7 +83,7 @@ export function DecisionCard({
             data-band={option.band}
             data-sound="none"
             aria-keyshortcuts={String(option.number)}
-            aria-label={`${option.number}. ${option.label}. ${option.percent}, ${r.card.band[option.band]}${option.risk ? `. ${option.risk.text}` : ''}`}
+            aria-label={`${option.number}. ${option.label}. ${option.percent}, ${r.card.band[option.band]}${chipLabels(option)}`}
             onPointerDown={() => {
               pressed.current = false;
               window.clearTimeout(pressTimer.current);
@@ -115,15 +115,26 @@ export function DecisionCard({
             </span>
             <span className="reel-option-odds" aria-hidden="true">
               <strong>{option.percent}</strong>
+            </span>
+            <span className="reel-option-meta" aria-hidden="true">
               <span className="reel-band" data-band={option.band}>
                 {r.card.band[option.band]}
               </span>
+              {option.gain && option.cost ? (
+                <>
+                  <span className="reel-stake" data-kind="gain">
+                    <span className="reel-stake-name">{option.gain.name} </span>
+                    <strong>{option.gain.amount}</strong>
+                  </span>
+                  <span className="reel-stake" data-kind="cost">
+                    <span className="reel-stake-name">{option.cost.name} </span>
+                    <strong>{option.cost.amount}</strong>
+                  </span>
+                </>
+              ) : (
+                option.risk && <span className="reel-option-risk">{option.risk.text}</span>
+              )}
             </span>
-            {option.risk && (
-              <span className="reel-option-risk" aria-hidden="true">
-                {option.risk.text}
-              </span>
-            )}
           </button>
         ))}
       </div>
@@ -199,6 +210,14 @@ export function DecisionCard({
   );
 }
 
+/** The chips as a screen reader says them: ". If it works: Goal, +0.8 rating. If not: …". */
+function chipLabels(option: CardOption): string {
+  if (!option.gain || !option.cost) return option.risk ? `. ${option.risk.text}` : '';
+  const say = (template: string, chip: NonNullable<CardOption['gain']>) =>
+    matchFormat(template, { name: chip.name, amount: chip.amount });
+  return `. ${say(r.card.chips.gainLabel, option.gain)}. ${say(r.card.chips.costLabel, option.cost)}`;
+}
+
 /** "88′ · 1–1 · …": the card's header for screen readers, with its choices. */
 export function cardAnnouncement(card: CardModel): string {
   return matchFormat(r.card.announce, {
@@ -235,7 +254,12 @@ export default function DecisionStep({
 }) {
   const moment = session.state.currentMoment;
   const card = useMemo(
-    () => (moment ? decisionCard(currentChain(session), moment, score) : null),
+    () =>
+      moment
+        ? decisionCard(currentChain(session), moment, score, (choice) =>
+            optionStakes(session, moment, choice),
+          )
+        : null,
     // The card follows its step, not every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [moment?.id],

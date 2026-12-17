@@ -108,6 +108,12 @@ const sideOfEvent = (session: MatchSession, eventId: string | undefined): 0 | 1 
   return event ? (event.teamId === session.setup.home.id ? 0 : 1) : null;
 };
 
+/** What a chain did to the live rating, once the step has ended it (match tuning, P4). */
+export function endedRating(session: MatchSession, chainId: string | undefined): number | undefined {
+  if (!chainId || session.state.decisionChain?.id === chainId) return undefined;
+  return session.state.chains?.find((entry) => entry.id === chainId)?.rating;
+}
+
 /**
  * A step's outcome after `choose`: the outcome passage's focus, or (a chain going on) the
  * passage into the next step, with the ✓ or ✗ and its cause.
@@ -146,7 +152,7 @@ export function outcomeClip(
     shotPath: timeline.strike !== null,
     goal: sideOfEvent(after, goalEventId),
     ...(goalEventId ? { goalEventId } : {}),
-    ...(found ? { beat: outcomeBeat(moment, found.outcome) } : {}),
+    ...(found ? { beat: outcomeBeat(moment, found.outcome, endedRating(after, chain?.id)) } : {}),
   };
 }
 

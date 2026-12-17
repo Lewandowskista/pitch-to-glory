@@ -532,7 +532,11 @@ export function buildChoices(context: DecisionContext): DecisionChoice[] {
         clamp(
           current,
           D.minimumProbability,
-          t.direct === 'for' ? (t.maximum ?? D.maximumShotProbability) : D.maximumProbability,
+          t.direct === 'for'
+            ? (t.maximum ?? D.maximumShotProbability)
+            : v22
+              ? Math.min(D.maximumProbability, C.moments22.maximumOdds)
+              : D.maximumProbability,
         ),
       );
       if (probability !== current)

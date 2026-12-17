@@ -413,8 +413,21 @@ export const UNLOCKS_22: Readonly<Record<string, readonly Situation['choices'][n
     }),
   ],
 };
-/** The keeper's quick release (Distributor) starts a counter on match-22. */
-export const COUNTER_22: Readonly<Record<string, number>> = { 'quick-release': 0.05 };
+/**
+ * A success that starts a counter on match-22, in expected goals. The keeper's quick release
+ * (Distributor) did; since the match tuning the bold defending choices do too (winning the ball
+ * high starts an attack), which is what the safer ones (jockey, delay, drop off) do not pay: a
+ * defender's best option now depends on the game, not only on the highest chance.
+ */
+export const COUNTER_22: Readonly<Record<string, number>> = {
+  'quick-release': 0.05,
+  intercept: 0.03,
+  tackle: 0.03,
+  'slide-block': 0.02,
+  'engage-carrier': 0.03,
+  'attack-cross': 0.02,
+  'press-carry': 0.05,
+};
 
 /** Every situation of the current engine, and a lookup by id over both catalogues. */
 export const ALL_SITUATIONS: readonly Situation[] = [...SITUATIONS, ...SITUATIONS_22];

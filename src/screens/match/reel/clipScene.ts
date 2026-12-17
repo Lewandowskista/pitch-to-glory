@@ -166,6 +166,8 @@ interface TokenView {
   view: Container;
   ghost: boolean;
   key: string;
+  /** The opponent's name box and how far it drops when he is near the top edge. */
+  flip?: { box: Container; drop: number };
 }
 
 export async function createClipScene(
@@ -244,6 +246,7 @@ export async function createClipScene(
     if (existing && existing.key === key) return existing;
     existing?.view.destroy({ children: true });
     const view = new Container();
+    let flips: TokenView['flip'];
     const colour = colourOf(id);
     const radius = (ghost ? GHOST_PX : TOKEN_PX) / 2;
     const you = member?.role === 'you';
@@ -276,11 +279,15 @@ export async function createClipScene(
           .roundRect(-pillWidth / 2, top, pillWidth, 17, 8.5)
           .fill(member.label === 'you' ? pitchArt.gold : 'rgba(20,37,30,0.9)');
         tag.position.set(0, top + 8.5);
-        view.addChild(pill, tag);
+        const box = new Container();
+        box.addChild(pill, tag);
+        view.addChild(box);
+        // An opponent's name flips below his token when he is near the clip's top edge.
+        if (member.label !== 'you') flips = { box, drop: 2 * radius + 23 };
       }
     } else view.alpha = GHOST_ALPHA;
     tokens.addChild(view);
-    const made = { view, ghost, key };
+    const made: TokenView = { view, ghost, key, ...(flips ? { flip: flips } : {}) };
     views.set(id, made);
     return made;
   };
@@ -386,6 +393,7 @@ export async function createClipScene(
       const token = tokenFor(member, member.id);
       token.view.visible = true;
       token.view.position.copyFrom(place(point));
+      if (token.flip) token.flip.box.y = token.view.y < 30 ? token.flip.drop : 0;
       tokens.setChildIndex(token.view, tokens.children.length - 1);
     }
     // The ball, lifted by its flight, with a short trail.

@@ -62,11 +62,13 @@ function softLimit(sum: number): number {
  * How much each key moment's credit counts (match-22): √(reference moments ÷ the match's
  * planned moments), so a busy match is not a wider one.
  */
-function momentScale(session: MatchSession): number {
+export function momentScale(session: MatchSession): number {
   // Decision chains (X1a): measured against the planned steps, chains × their mean length.
   if (rules22(session.setup))
-    return squareRoot(
-      R.chainSteps / Math.max(R.fewest, session.state.momentMinutes.length * C.chains.meanSteps),
+    return round6(
+      squareRoot(
+        R.chainSteps / Math.max(R.fewest, session.state.momentMinutes.length * C.chains.meanSteps),
+      ) * (session.state.decisionChain?.weight ?? 1),
     );
   return squareRoot(R.moments / Math.max(R.fewest, session.state.momentMinutes.length));
 }

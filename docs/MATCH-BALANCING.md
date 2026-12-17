@@ -835,3 +835,13 @@ moved goals from the player's side to the opposition: the 10,000-match test (a h
 gave home 1.30 / away 1.31, home wins 35.9%, away 36.7%, close upsets 28.4%, wide 11.9%. After
 the reference reach and the counters taken from the background: 2.58 goals a match, home 1.38 /
 away 1.20, home wins 40.6%, draws 27.1%, away 32.3%, close upsets 24.2%, wide upsets 8.7%.
+
+
+## Match tuning (engine `match-22`, DESIGN-PRINCIPLES section 4)
+
+- **Stakes chips** (`optionStakes.ts`): gain is the decision credit plus the goal, assist or stop credit if it comes off; cost is the decision error plus the expected concession. Both are in rating points, from the same constants the rating uses, so the chips are the rating the report later shows. The safer option pays less because credit scales with `1 - chance`.
+- **Cause** (`cause.ts`): the factor with the largest absolute contribution (at least `MINIMUM_SHIFT` 0.03, bookkeeping factors excluded); quoted in points from 5. Kinds: helped, despite, cost, unlucky, odds.
+- **Odds cap and floor**: `moments22.maximumOdds` 0.95; `chains.floor` 0.45 lifts the best finish option (factor "A clear sight of it") except `chains.hardFinishes` (edge of area, weak foot, goal line, penalty save), whose stakes line says it is a hard chance.
+- **First steps**: `FIRST_STEPS` maps each finishing situation to a lead-in situation; six new ones (chain-edge, -link, -loose, -split, -cross-def, -line). `chains.edgeSpread` 1.3 spreads what a lead-in option hands the next step so no option dominates (the highest-percentage option has the best EV in about 55% of cards, limit 60%).
+- **Defender counters** (`COUNTER_22`) are small (0 to 5 points) so every base option still wins in some read.
+- **Rating**: `chains.decisive` (penalty, penalty save and goal line x1.25; late in a close game x1.2; cap 1.5) multiplies a chain's decision credit; `rating22` retuned: chainSteps 10.5, defending .27, goalkeeping .2, goal 1.0, assist .92, repeat .7, hatTrick 1.4, stop 1.0, stopCap .95. Band target: mean 6.5 to 6.9, sd 0.7 to 1.0, at most 3% at 9+ or 5 and below.

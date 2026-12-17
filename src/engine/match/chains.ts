@@ -64,6 +64,7 @@ import {
   type ContextRead,
   type DecisionContext,
 } from './decisions';
+import { causeOfResult } from './cause';
 import { contextReads, drawReads, markedBy } from './reads';
 import { openMoment, withBookings } from './moments';
 import { chance, event, finisher, line } from './events';
@@ -91,6 +92,39 @@ const POSITIVE: ReadonlySet<ChainOutcome> = new Set(['goal', 'assist', 'chance',
 /** An option's band by its chance (`chains.bands`). */
 export const outcomeBand = (probability: number): OutcomeBand =>
   probability >= K.bands.likely ? 'likely' : probability >= K.bands.even ? 'even' : 'long';
+
+/**
+ * How the game and the player's instruction tilt what a bold option leaves (match tuning, P1).
+ * Late in the match (`chains.tilt.from`), a side behind values the big edge more and the
+ * cautious one less (the more goals behind, up to `margin`); a side ahead the other way round.
+ * A bold risk level (`tactics.risk`) adds `risk`, a careful one takes it away. The tilt scales
+ * an edge's distance from 1, so an average of games leaves the chance a chain makes unchanged.
+ */
+function edgeTilt(next: MatchSession): number {
+  const T = K.tilt;
+  const m = next.state.match;
+  const side = selectedSide(next.setup);
+  const margin = m.score[side]! - m.score[1 - side]!;
+  const lateness = m.minute >= T.from ? Math.max(-T.margin, Math.min(T.margin, -margin)) / T.margin : 0;
+  const risk = m.tactics.risk === 'high' ? 1 : m.tactics.risk === 'low' ? -1 : 0;
+  return round6(lateness * T.urgency + risk * T.risk);
+}
+/**
+ * An edge's value as the chains play it: its distance from 1 spread by `chains.edgeSpread`
+ * (match tuning, P1), so the cautious option pays visibly less than the bold one. The
+ * reference reach (`leadInReference`) uses the same value, so a chain played at the reference
+ * still realises its budget.
+ */
+const spreadValue = (name: string | undefined): number => {
+  const base = name ? (EDGES[name]?.value ?? 1) : 1;
+  return round6(Math.max(0.4, 1 + (base - 1) * K.edgeSpread));
+};
+/** An edge's value for this match (attacking chains only: a defending edge is the danger left). */
+export function edgeValue(next: MatchSession, name: string | undefined, finish: string): number {
+  const base = spreadValue(name);
+  if (base === 1 || situationOf(finish)?.phase === 'defence') return base;
+  return round6(Math.max(0.5, 1 + (base - 1) * (1 + edgeTilt(next))));
+}
 
 /** What a finish's chance is the chance of: a goal, a pass, beating your man, a stop, a save. */
 function finishOutcome(template: ChoiceTemplate): ChoiceOutcome {
@@ -145,7 +179,7 @@ function leadInReference(situationId: string, family: string): LeadInReference {
     const edge = edgeOf(option.id, true);
     const failed = LEAD_IN_OPTIONS[option.id]?.ifFailed;
     pass += odds;
-    reach += odds * (edge ? (EDGES[edge]?.value ?? 1) : 1);
+    reach += odds * spreadValue(edge);
     if (failed === 'counter')
       against +=
         (1 - odds) * (family === 'build' ? K.consequences.lostDeep : K.consequences.counter);
@@ -293,6 +327,30 @@ function capChoices(choices: DecisionChoice[]): DecisionChoice[] {
   return out;
 }
 /**
+ * The final step's floor (P3): unless the finish is a hard chance (`chains.hardFinishes`, said
+ * so by its stakes line), its best option is lifted to `chains.floor` by a named factor, so a
+ * chain that reaches its last step never faces three long shots. The shown chance is the true
+ * one.
+ */
+function withFloor(choices: DecisionChoice[], situationId: string): DecisionChoice[] {
+  if (K.hardFinishes.includes(situationId) || !choices.length) return choices;
+  const best = choices.reduce((top, choice) => (choice.probability > top.probability ? choice : top));
+  if (best.probability >= K.floor) return choices;
+  const lifted = {
+    ...best,
+    probability: K.floor,
+    factors: [
+      ...best.factors,
+      {
+        labelKey: 'match.factor.floor',
+        source: 'attribute' as const,
+        contribution: round6(K.floor - best.probability),
+      },
+    ],
+  };
+  return choices.map((choice) => (choice === best ? lifted : choice));
+}
+/**
  * A step's choices finished for the chain: a lead-in option's stakes are the next step's value
  * when it comes off and its consequence when not; a finish keeps its stakes and at most three
  * options. Every option names its outcome, its band and its declared consequence.
@@ -307,12 +365,12 @@ function decorateStep(
   value: number,
 ): DecisionChoice[] {
   const after = (edge: string | undefined) =>
-    round6(value * (edge ? (EDGES[edge]?.value ?? 1) : 1));
+    round6(value * edgeValue(next, edge, chain.path[chain.path.length - 1]!));
   const situationId = chain.path[index]!;
   const finish = index === chain.path.length - 1;
   const setPiece = SET_PIECE_READS.has(situationId);
   const shaped = finish
-    ? capChoices(choices)
+    ? withFloor(capChoices(choices), situationId)
     : choices.map((choice) => {
         const won = edgeOf(choice.id, true),
           lost = edgeOf(choice.id, false);
@@ -570,6 +628,8 @@ export function openChain(next: MatchSession): void {
     path,
     budget,
     opponents,
+    weight: decisiveWeight(next, finish.id, climax),
+    ratingFrom: s.stats.rating,
   };
   const start = event(
     next,
@@ -581,6 +641,17 @@ export function openChain(next: MatchSession): void {
   start.chainId = id;
   s.decisionChain = chain;
   openChainStep(next);
+}
+/** How much a chain counts toward the rating: see `chains.decisive`. */
+function decisiveWeight(next: MatchSession, finish: string, climax: boolean): number {
+  const T = K.decisive;
+  const m = next.state.match;
+  const side = selectedSide(next.setup);
+  const close = Math.abs(m.score[side]! - m.score[1 - side]!) <= 1;
+  let weight = 1;
+  if (T.situations.includes(finish)) weight *= T.situation;
+  if (climax || (m.minute >= T.late && close)) weight *= T.closeLate;
+  return round6(Math.min(T.cap, weight));
 }
 /** The stakes header: the kind of chain, a climax's or hero's words, the minute and the score. */
 function stakesLine(
@@ -681,20 +752,14 @@ function castOf(next: MatchSession, chain: ChainState, moment: KeyMoment): Chain
 
 // ── Answering ─────────────────────────────────────────────────────────────────
 
-/** The one-line reason for a step's result: the factor that weighed most, and the chance. */
+/** The one-line reason for a step's result: the factor that moved the odds most, and the chance. */
 function causeOf(choice: DecisionChoice, success: boolean): KeyedLine {
-  let top: DecisionChoice['factors'][number] | undefined;
-  for (const factor of choice.factors) {
-    if (factor.labelKey === 'match.factor.base' || factor.labelKey === 'match.factor.limit')
-      continue;
-    const weighs = success ? factor.contribution > 0 : factor.contribution < 0;
-    if (!weighs) continue;
-    if (!top || Math.abs(factor.contribution) > Math.abs(top.contribution)) top = factor;
-  }
+  const cause = causeOfResult(choice.factors, success);
   return {
-    key: `match.chain.cause.${success ? 'success' : 'failure'}${top ? '' : '-odds'}`,
+    key: `match.chain.cause.${cause.kind}`,
     params: {
-      ...(top ? { factor: top.labelKey } : {}),
+      ...(cause.factor ? { factor: cause.factor } : {}),
+      ...(cause.points !== undefined ? { points: cause.points } : {}),
       chance: Math.round(choice.probability * 100),
     },
   };
@@ -731,7 +796,10 @@ export function answerChainStep(next: MatchSession, choiceId: string): 'continue
     if ((success || answer.setPiece) && !s.sentOff) {
       const edge = edgeOf(choiceId, success);
       chain.staged = edge ? [{ id: 'edge', state: edge }] : [];
-      if (edge) chain.value = round6((chain.value ?? 1) * (EDGES[edge]?.value ?? 1));
+      if (edge)
+        chain.value = round6(
+          (chain.value ?? 1) * edgeValue(next, edge, chain.path[chain.path.length - 1]!),
+        );
       chain.step++;
       openChainStep(next);
       return 'continued';
@@ -896,6 +964,9 @@ function endChain(next: MatchSession, outcome: ChainOutcome): void {
     ...(chain.climax ? { climax: true as const } : {}),
     ...(chain.hero ? { hero: true as const } : {}),
     results: chain.results,
+    ...(chain.ratingFrom !== undefined
+      ? { rating: Math.round((s.stats.rating - chain.ratingFrom) * 100) / 100 }
+      : {}),
   };
   s.chains = [...(s.chains ?? []), summary];
   delete s.decisionChain;

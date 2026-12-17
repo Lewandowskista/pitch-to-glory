@@ -57,4 +57,5 @@ export {
   type HalftimeAnswer,
 } from './touchline';
 export { onBench } from './shared';
+export { optionStakes, type OptionStakes } from './optionStakes';
 export { validateMatchSession } from './replay';

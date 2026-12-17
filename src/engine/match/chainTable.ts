@@ -382,6 +382,267 @@ export const LEAD_IN_OPTIONS: Readonly<Record<string, LeadInOption>> = Object.fr
       'set',
       'beaten',
     ),
+    // ── Attack: the ball at the edge of the area (read; edge-of-area, weaker foot) ───
+    lead(
+      {
+        id: 'edge-steady',
+        attributes: { composure: 0.5, firstTouch: 0.3, strength: 0.2 },
+        base: 0.74,
+        event: 'dribble',
+        family: 'dribbling',
+        conditions: 'technical',
+        boostedBy: ['close-control', 'composed'],
+        commentary: 'chain-touch',
+      },
+      'control',
+      'lost',
+    ),
+    lead(
+      {
+        id: 'edge-drive',
+        attributes: { dribbling: 0.4, pace: 0.3, acceleration: 0.3 },
+        base: 0.55,
+        event: 'dribble',
+        family: 'dribbling',
+        conditions: 'technical',
+        traitId: 'sprinter',
+        boostedBy: ['speed-dribbler'],
+        commentary: 'chain-run',
+      },
+      'run',
+      'counter',
+    ),
+    lead(
+      {
+        id: 'edge-lay',
+        attributes: { passing: 0.5, vision: 0.3, firstTouch: 0.2 },
+        base: 0.6,
+        event: 'pass',
+        family: 'passing',
+        stat: 'passes',
+        conditions: 'technical',
+        traitId: 'playmaker',
+        boostedBy: ['maestro', 'tempo-setter'],
+        commentary: 'chain-combine',
+      },
+      'combine',
+      'lost',
+    ),
+    // ── Attack: linking up in the final third (read; build-up) ──────────────────
+    lead(
+      {
+        id: 'link-drop',
+        attributes: { passing: 0.4, vision: 0.3, firstTouch: 0.3 },
+        base: 0.7,
+        event: 'pass',
+        family: 'passing',
+        stat: 'passes',
+        conditions: 'technical',
+        traitId: 'playmaker',
+        commentary: 'chain-combine',
+      },
+      'combine',
+      'lost',
+    ),
+    lead(
+      {
+        id: 'link-spin',
+        attributes: { acceleration: 0.4, agility: 0.3, positioning: 0.3 },
+        base: 0.55,
+        event: 'dribble',
+        family: 'dribbling',
+        traitId: 'sprinter',
+        commentary: 'chain-run',
+      },
+      'run',
+      'offside',
+    ),
+    lead(
+      {
+        id: 'link-carry',
+        attributes: { dribbling: 0.4, strength: 0.3, pace: 0.3 },
+        base: 0.62,
+        event: 'dribble',
+        family: 'dribbling',
+        conditions: 'technical',
+        traitId: 'trickster',
+        boostedBy: ['speed-dribbler'],
+        commentary: 'chain-run',
+      },
+      'run',
+      'lost',
+    ),
+    // ── Attack: a loose ball in the box (read; rebounds) ────────────────────────
+    lead(
+      {
+        id: 'loose-pounce',
+        attributes: { acceleration: 0.4, positioning: 0.3, aggression: 0.3 },
+        base: 0.5,
+        event: 'dribble',
+        family: 'dribbling',
+        traitId: 'poacher',
+        commentary: 'chain-run',
+      },
+      'run',
+      'lost',
+    ),
+    lead(
+      {
+        id: 'loose-read',
+        attributes: { positioning: 0.5, decisions: 0.3, composure: 0.2 },
+        base: 0.7,
+        event: 'dribble',
+        family: 'dribbling',
+        traitId: 'composed',
+        commentary: 'chain-touch',
+      },
+      'control',
+      'lost',
+    ),
+    lead(
+      {
+        id: 'loose-screen',
+        attributes: { strength: 0.5, composure: 0.3, firstTouch: 0.2 },
+        base: 0.76,
+        event: 'dribble',
+        family: 'dribbling',
+        traitId: 'powerhouse',
+        commentary: 'chain-shield',
+      },
+      'shield',
+      'foul-won',
+    ),
+    // ── Defence: two against one (read) ─────────────────────────────────────────
+    lead(
+      {
+        id: 'split-hold',
+        attributes: { positioning: 0.5, decisions: 0.3, pace: 0.2 },
+        base: 0.72,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'man-marker',
+        commentary: 'chain-hold',
+      },
+      'cover',
+      'beaten',
+    ),
+    lead(
+      {
+        id: 'split-carrier',
+        attributes: { tackling: 0.4, acceleration: 0.3, aggression: 0.3 },
+        base: 0.55,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        conditions: 'technical',
+        traitId: 'ball-winner',
+        boostedBy: ['engine'],
+        commentary: 'chain-press',
+      },
+      'press',
+      'foul',
+    ),
+    lead(
+      {
+        id: 'split-lane',
+        attributes: { decisions: 0.4, positioning: 0.4, vision: 0.2 },
+        base: 0.66,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'interceptor',
+        commentary: 'chain-hold',
+      },
+      'cover',
+      'beaten',
+    ),
+    // ── Defence: the cross coming in (read; crosses, set pieces against) ────────
+    lead(
+      {
+        id: 'cross-pick',
+        attributes: { positioning: 0.4, pace: 0.3, decisions: 0.3 },
+        base: 0.66,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'man-marker',
+        commentary: 'chain-hold',
+      },
+      'goal-side',
+      'beaten',
+    ),
+    lead(
+      {
+        id: 'cross-front',
+        attributes: { heading: 0.4, jumping: 0.3, aggression: 0.3 },
+        base: 0.56,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'aerial-threat',
+        commentary: 'chain-press',
+      },
+      'press',
+      'foul',
+    ),
+    lead(
+      {
+        id: 'cross-drop',
+        attributes: { positioning: 0.4, decisions: 0.4, vision: 0.2 },
+        base: 0.7,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'interceptor',
+        commentary: 'chain-hold',
+      },
+      'cover',
+      'beaten',
+    ),
+    // ── Defence: the runner against your line (read; offside trap, goal line) ───
+    lead(
+      {
+        id: 'line-step',
+        attributes: { decisions: 0.4, positioning: 0.4, pace: 0.2 },
+        base: 0.55,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'interceptor',
+        commentary: 'chain-press',
+      },
+      'press',
+      'beaten',
+    ),
+    lead(
+      {
+        id: 'line-hold',
+        attributes: { positioning: 0.5, decisions: 0.3, composure: 0.2 },
+        base: 0.74,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'man-marker',
+        commentary: 'chain-hold',
+      },
+      'goal-side',
+      'beaten',
+    ),
+    lead(
+      {
+        id: 'line-drop',
+        attributes: { pace: 0.5, acceleration: 0.3, positioning: 0.2 },
+        base: 0.64,
+        event: 'tackle',
+        family: 'defending',
+        opponent: 'attacker',
+        traitId: 'sprinter',
+        commentary: 'chain-hold',
+      },
+      'cover',
+      'beaten',
+    ),
     // ── Set pieces: the read before the kick (never ends the chain) ─────────────
     lead(
       {
@@ -487,6 +748,12 @@ export const LEAD_INS: readonly Situation[] = [
   leadIn('chain-engage', 'defence', ['engage-step', 'engage-delay', 'engage-show']),
   leadIn('chain-set', 'defence', ['set-line', 'set-off', 'set-near']),
   leadIn('chain-angle', 'defence', ['angle-narrow', 'angle-big', 'angle-feint']),
+  leadIn('chain-edge', 'attack', ['edge-steady', 'edge-drive', 'edge-lay']),
+  leadIn('chain-link', 'attack', ['link-drop', 'link-spin', 'link-carry']),
+  leadIn('chain-loose', 'attack', ['loose-pounce', 'loose-read', 'loose-screen']),
+  leadIn('chain-split', 'defence', ['split-hold', 'split-carrier', 'split-lane']),
+  leadIn('chain-cross-def', 'defence', ['cross-pick', 'cross-front', 'cross-drop']),
+  leadIn('chain-line', 'defence', ['line-step', 'line-hold', 'line-drop']),
   leadIn('chain-spot', 'attack', ['spot-keeper', 'spot-pick']),
   leadIn('chain-scan', 'attack', ['scan-near', 'scan-far']),
   leadIn('chain-taker', 'defence', ['taker-hips', 'taker-big']),
@@ -544,17 +811,20 @@ export function chainPath(finish: string, steps: 2 | 3, keeper: boolean): string
   const two = steps === 2;
   switch (family) {
     case 'attack': {
-      const read =
-        finish === 'aerial-chance' || finish === 'rebound' ? 'chain-run' : 'chain-receive';
-      if (two) return [read, finish];
-      return read === 'chain-run'
+      // Each finish has the read that fits it (`FIRST_STEPS`); a cross or a rebound's
+      // three-step chain starts with the touch, then the run.
+      const first = FIRST_STEPS[finish] ?? 'chain-receive';
+      if (two) return [first, finish];
+      return finish === 'aerial-chance'
         ? ['chain-receive', 'chain-run', finish]
-        : ['chain-receive', 'chain-beat', finish];
+        : [first, 'chain-beat', finish];
     }
     case 'build':
       return two || keeper ? ['chain-collect', finish] : ['chain-collect', 'chain-beat', finish];
-    case 'defence':
-      return two ? ['chain-position', finish] : ['chain-position', 'chain-engage', finish];
+    case 'defence': {
+      const first = FIRST_STEPS[finish] ?? 'chain-position';
+      return two ? [first, finish] : [first, 'chain-engage', finish];
+    }
     case 'keeper':
       return two ? ['chain-set', finish] : ['chain-set', 'chain-angle', finish];
     case 'set-piece':
@@ -568,6 +838,24 @@ export function chainPath(finish: string, steps: 2 | 3, keeper: boolean): string
       ];
   }
 }
+/**
+ * The read each finish starts its chain with (engine match-22, release 1.0 tuning: situation-
+ * specific menus, so a rebound never offers a run into the box and a cross never starts with
+ * pressing the carrier). A finish not listed takes its family's: the touch in attack, getting
+ * goal-side in defence.
+ */
+export const FIRST_STEPS: Readonly<Record<string, string>> = {
+  'edge-of-area': 'chain-edge',
+  'weak-foot': 'chain-edge',
+  rebound: 'chain-loose',
+  'build-up': 'chain-link',
+  'aerial-chance': 'chain-run',
+  'two-on-one': 'chain-split',
+  'cross-defence': 'chain-cross-def',
+  'set-piece-marking': 'chain-cross-def',
+  'offside-line': 'chain-line',
+  'goal-line': 'chain-line',
+};
 /** Whether a finish can close a three-step chain. */
 export const allowsThree = (finish: string, keeper: boolean) =>
   FINISH_FAMILY[finish] !== 'set-piece' && !(FINISH_FAMILY[finish] === 'build' && keeper);
@@ -628,6 +916,28 @@ export const EDGES: Readonly<Record<string, Edge>> = {
   narrowed: edge(0.77, { stop: 1.3, save: 1.15 }),
   'stood-big': edge(0.9, { save: 1.2, stop: 1.1 }),
   feinted: edge(0.72, { save: 1.2, stop: 1.1 }),
+  // The edge of the area.
+  steadied: edge(0.9, { shot: 1.08 }),
+  driven: edge(1.6, { shot: 1.12, dribble: 1.1 }),
+  returned: edge(1.0, { pass: 1.06 }),
+  // Linking up.
+  linked: edge(1.0, { pass: 1.08 }),
+  spun: edge(1.1, { shot: 1.04 }),
+  carried: edge(1.08, { dribble: 1.06, shot: 1.03 }),
+  // A loose ball.
+  pounced: edge(1.3, { shot: 1.15 }),
+  'bounce-read': edge(1.0, { shot: 1.05, pass: 1.05 }),
+  screened: edge(0.85, { pass: 1.05 }),
+  // Two against one, the cross, the line (the danger they leave).
+  'middle-held': edge(0.9, { stop: 1.2, save: 1.15 }),
+  'carrier-closed': edge(0.75, { stop: 1.4, save: 1.2 }),
+  'lane-blocked': edge(0.825, { stop: 1.3, save: 1.15 }),
+  'runner-picked': edge(0.9, { stop: 1.2, save: 1.15 }),
+  'front-won': edge(0.72, { stop: 1.4, save: 1.2 }),
+  'dropped-off': edge(0.9, { stop: 1.2, save: 1.15 }),
+  trapped: edge(0.72, { stop: 1.4, save: 1.2 }),
+  'line-held': edge(0.9, { stop: 1.2, save: 1.15 }),
+  recovered: edge(0.825, { stop: 1.3, save: 1.15 }),
   // Set pieces: a read that comes off, or not.
   'keeper-read': edge(1.1, { shot: 1.3 }),
   'keeper-misread': edge(0.9, { shot: 0.82, pass: 0.82 }),
@@ -653,6 +963,24 @@ export const OPTION_EDGES: Readonly<Record<string, { success: string; failure?: 
   'run-near': { success: 'near-run' },
   'run-far': { success: 'far-run' },
   'run-hold': { success: 'held-run' },
+  'edge-steady': { success: 'steadied' },
+  'edge-drive': { success: 'driven' },
+  'edge-lay': { success: 'returned' },
+  'link-drop': { success: 'linked' },
+  'link-spin': { success: 'spun' },
+  'link-carry': { success: 'carried' },
+  'loose-pounce': { success: 'pounced' },
+  'loose-read': { success: 'bounce-read' },
+  'loose-screen': { success: 'screened' },
+  'split-hold': { success: 'middle-held' },
+  'split-carrier': { success: 'carrier-closed' },
+  'split-lane': { success: 'lane-blocked' },
+  'cross-pick': { success: 'runner-picked' },
+  'cross-front': { success: 'front-won' },
+  'cross-drop': { success: 'dropped-off' },
+  'line-step': { success: 'trapped' },
+  'line-hold': { success: 'line-held' },
+  'line-drop': { success: 'recovered' },
   'collect-touch': { success: 'first-touch' },
   'collect-scan': { success: 'scanned' },
   'collect-first': { success: 'first-time' },
@@ -694,6 +1022,12 @@ export const LEAD_IN_DEPTH: Readonly<Record<string, number>> = {
   'chain-receive': -14,
   'chain-beat': -7,
   'chain-run': -6,
+  'chain-edge': -10,
+  'chain-link': -8,
+  'chain-loose': -3,
+  'chain-split': 8,
+  'chain-cross-def': 6,
+  'chain-line': 8,
   'chain-collect': -2,
   'chain-position': 10,
   'chain-engage': 5,

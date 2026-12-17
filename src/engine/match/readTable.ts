@@ -585,6 +585,66 @@ export const READS: Readonly<Record<string, readonly Read[]>> = {
       ],
     },
   ],
+  'chain-edge': [
+    {
+      id: 'screen',
+      states: [
+        state('crowded', 0.35, { 'edge-lay': 1.4, 'edge-drive': 0.45, 'edge-steady': 0.85 }),
+        state('space', 0.35, { 'edge-drive': 1.45, 'edge-lay': 0.8, 'edge-steady': 0.85 }),
+        state('rolling', 0.3, { 'edge-steady': 1.3, 'edge-drive': 0.7, 'edge-lay': 0.8 }),
+      ],
+    },
+  ],
+  'chain-link': [
+    {
+      id: 'support',
+      states: [
+        state('close', 0.35, { 'link-drop': 1.4, 'link-spin': 0.5, 'link-carry': 0.85 }),
+        state('stretched', 0.35, { 'link-spin': 1.45, 'link-drop': 0.8, 'link-carry': 0.8 }),
+        state('open', 0.3, { 'link-carry': 1.4, 'link-spin': 0.75, 'link-drop': 0.85 }),
+      ],
+    },
+  ],
+  'chain-loose': [
+    {
+      id: 'second-ball',
+      states: [
+        state('bouncing', 0.35, { 'loose-read': 1.35, 'loose-pounce': 0.5, 'loose-screen': 0.85 }),
+        state('dropping', 0.35, { 'loose-pounce': 1.45, 'loose-read': 0.75, 'loose-screen': 0.85 }),
+        state('contested', 0.3, { 'loose-screen': 1.45, 'loose-pounce': 0.6, 'loose-read': 0.8 }),
+      ],
+    },
+  ],
+  'chain-split': [
+    {
+      id: 'intent',
+      states: [
+        state('shooter', 0.35, { 'split-carrier': 1.4, 'split-lane': 0.7, 'split-hold': 0.8 }),
+        state('passer', 0.35, { 'split-lane': 1.45, 'split-carrier': 0.45, 'split-hold': 0.85 }),
+        state('dithering', 0.3, { 'split-hold': 1.35, 'split-carrier': 0.8, 'split-lane': 0.8 }),
+      ],
+    },
+  ],
+  'chain-cross-def': [
+    {
+      id: 'cross-type',
+      states: [
+        state('whipped', 0.35, { 'cross-pick': 1.4, 'cross-front': 0.45, 'cross-drop': 0.8 }),
+        state('floated', 0.35, { 'cross-front': 1.5, 'cross-pick': 0.8, 'cross-drop': 0.85 }),
+        state('low', 0.3, { 'cross-drop': 1.4, 'cross-front': 0.55, 'cross-pick': 0.9 }),
+      ],
+    },
+  ],
+  'chain-line': [
+    {
+      id: 'run-timing',
+      states: [
+        state('early', 0.35, { 'line-drop': 1.4, 'line-step': 0.45, 'line-hold': 0.85 }),
+        state('timed', 0.35, { 'line-step': 1.45, 'line-drop': 0.6, 'line-hold': 0.85 }),
+        state('offside', 0.3, { 'line-hold': 1.35, 'line-drop': 0.7, 'line-step': 0.8 }),
+      ],
+    },
+  ],
   'chain-spot': [
     {
       id: 'nerve',
