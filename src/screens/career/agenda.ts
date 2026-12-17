@@ -19,6 +19,7 @@ import { nextDecisionDeadline, pendingDecisions } from '../../engine/career/pend
 import { windowWeeks } from '../../engine/career/honours/international';
 import { compareDates, windowState } from '../../engine/career/market/rules';
 import { contractExpiring } from '../../engine/career/market/offers';
+import { loyalThisSeason } from '../../engine/career/facts';
 import { getSeasonWeeks } from '../../engine/world/calendar';
 import { SKILLS } from '../../engine/career/catalogue';
 import { skillState } from '../../engine/career/progression';
@@ -381,6 +382,8 @@ export interface Digest {
   unread: number;
   lapsedPress: number;
   expiredOffers: TransferOffer[];
+  /** Offers turned down for the player by a declaration of loyalty (X3, plan step 6.7). */
+  declinedOffers: TransferOffer[];
   newOffers: TransferOffer[];
   chronicle: ChronicleEntry[];
 }
@@ -424,6 +427,9 @@ export function advanceDigest(world: World, since: GameDate): Digest | null {
     expiredOffers: world.offers.filter(
       (offer) => offer.status === 'expired' && within(offer.expires),
     ),
+    declinedOffers: loyalThisSeason(world)
+      ? world.offers.filter((offer) => offer.status === 'declined' && within(offer.created))
+      : [],
     newOffers: world.offers.filter((offer) => within(offer.created) && offer.status === 'terms'),
     chronicle: world.chronicle.filter(
       (entry) => entry.playerId === career.playerId && within(entry.date),

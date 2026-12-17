@@ -81,6 +81,7 @@ const agendaTextEn = {
     }),
     newOffer: 'New {offer} offer from {club}',
     expiredOffer: 'The offer from {club} expired',
+    declinedOffer: 'Turned down for you: {club}. You are staying.',
     lapsedPress: plurals({
       one: 'A press question went unanswered',
       other: 'Press questions went unanswered: {count}',

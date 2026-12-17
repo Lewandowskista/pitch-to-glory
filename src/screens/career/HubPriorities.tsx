@@ -275,6 +275,13 @@ export function AdvanceDigest({ world }: { world: World }) {
       }),
       tone: 'bad',
     });
+  for (const offer of digest.declinedOffers)
+    lines.push({
+      key: `declined:${offer.id}`,
+      text: format(a.digest.declinedOffer, {
+        club: world.clubs[offer.clubId]?.name ?? offer.clubId,
+      }),
+    });
   if (digest.lapsedPress)
     lines.push({
       key: 'press',

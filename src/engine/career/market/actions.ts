@@ -1,4 +1,4 @@
-import { addFact } from '../facts';
+import { addFact, loyalThisSeason } from '../facts';
 import type { ContractTerms, World } from '../../../model/domain';
 import { recordEvent } from '../../world/events';
 import {
@@ -29,6 +29,23 @@ import {
 } from './offers';
 
 /**
+ * Whether the player can say they are not interested in moving this season: at their own
+ * club (not on loan), with no transfer request out and not already said.
+ */
+export function canDeclareLoyalty(world: World): boolean {
+  const career = world.career;
+  if (!career || world.phase !== 'active') return false;
+  const player = world.players[career.playerId]!;
+  return (
+    Boolean(player.clubId) &&
+    !career.market.transferRequest &&
+    !activeLoan(world, player.id) &&
+    !agreedPreContract(world) &&
+    !loyalThisSeason(world)
+  );
+}
+
+/**
  * The player's market decisions, called from the UI. Each returns a new world that copies
  * only the records it changes (structural sharing), so actions stay well under 100 ms on
  * a full national world. The weekly simulation mutates its own world directly instead.
@@ -40,6 +57,8 @@ export type MarketAction =
   | { type: 'withdraw-transfer-request' }
   | { type: 'loan-request' }
   | { type: 'withdraw-loan-request' }
+  /** "Not interested in moving this season" (X3, plan step 6.7): a declaration of loyalty. */
+  | { type: 'stay' }
   | { type: 'ask-contract' }
   | { type: 'accept'; offerId: string }
   | { type: 'counter'; offerId: string; terms: ContractTerms }
@@ -262,6 +281,11 @@ export function applyMarketAction(
       if (!canRequestLoan(input)) throw new Error('A loan cannot be requested now');
       market.loanRequest = today(world);
       postMessage(world, 'loan-request', { club: parent.name });
+      break;
+    }
+    case 'stay': {
+      if (!canDeclareLoyalty(input)) throw new Error('Loyalty cannot be declared now');
+      addFact(world, 'declared-loyalty', { clubId: parent.id, managerId: parent.managerId });
       break;
     }
     case 'withdraw-loan-request':

@@ -38,8 +38,13 @@ const M = S.morale;
 const EXPECTED_STARTS = { key: 0.9, rotation: 0.7, backup: 0.4, youth: 0.5 } as const;
 const clampPercent = (value: number) => Math.round(Math.max(0, Math.min(100, value)));
 
+/**
+ * A new career's social record. Routine press (after a match, before a big one) is answered
+ * for the player in the team-first tone from the start (release 1.0, X3 and plan step 6.7);
+ * the Media page turns it off.
+ */
 export function initialSocial(): CareerSocial {
-  return { history: [], morale: null, answered: 0, coverage: 0 };
+  return { history: [], morale: null, answered: 0, coverage: 0, pressTone: 'team' };
 }
 
 /**

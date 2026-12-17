@@ -10,6 +10,7 @@ import {
   careerSelection,
   contractAskState,
   contractExpiring,
+  canDeclareLoyalty,
   canRequestLoan,
   managerTrust,
   marketValue,
@@ -37,6 +38,8 @@ import { ValueMeter } from '../../ui/kit/ValueMeter';
 import { format } from '../../i18n';
 import { careerText as c } from '../../i18n/career';
 import { marketText as m } from '../../i18n/market';
+import { storyHubText as sh } from '../../i18n/storyHub';
+import { loyalThisSeason } from '../../engine/career/facts';
 import { socialText } from '../../i18n/social';
 import { formatInteger, formatList, plural } from '../../i18n/locale';
 import { withSave } from './agenda';
@@ -321,6 +324,8 @@ function Requests({ world, career }: { world: World; career: Career }) {
   const ask = contractAskState(world);
   const onLoan = Boolean(activeLoan(world, career.playerId));
   const T = MK.transferRequest;
+  const club = world.clubs[world.players[career.playerId]?.clubId ?? ''];
+  const loyal = loyalThisSeason(world);
   return (
     <Panel
       aria-labelledby="requests-heading"
@@ -360,6 +365,28 @@ function Requests({ world, career }: { world: World; career: Career }) {
                   })
                 : m.requests.askStates[ask]}
         </p>
+      </div>
+      <div>
+        {loyal ? (
+          <p className="text-[0.8125rem] font-bold">
+            {format(sh.loyalty.active, { club: club?.name ?? '' })}
+          </p>
+        ) : (
+          <>
+            <Button
+              variant="secondary"
+              className="w-full sm:w-auto"
+              aria-describedby="stay-hint"
+              disabled={Boolean(block) || !canDeclareLoyalty(world)}
+              onClick={() => run({ type: 'stay' })}
+            >
+              {sh.loyalty.action}
+            </Button>
+            <p id="stay-hint" className="mt-1.5 text-xs text-muted">
+              {format(sh.loyalty.body, { club: club?.name ?? '' })}
+            </p>
+          </>
+        )}
       </div>
       <div>
         {market.transferRequest ? (

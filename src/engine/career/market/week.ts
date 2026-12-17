@@ -1,4 +1,4 @@
-import { renewalWillingness } from '../facts';
+import { loyalThisSeason, renewalWillingness } from '../facts';
 import type { Club, Fixture, ScoutingInterest, World } from '../../../model/domain';
 import { createRng, type Rng } from '../../rng';
 import { CONFIG } from '../../config';
@@ -26,6 +26,7 @@ import { ensureClubRelationships, nextId, postMessage } from './records';
 import { bridgeWage, endLoan, executeTransfer, extendContract, payWeek } from './moves';
 import {
   agreedPreContract,
+  declineOffer,
   expireOffers,
   makeLoanOffer,
   makePreContractOffer,
@@ -410,10 +411,32 @@ export function marketWeek(world: World, benched: readonly Fixture[]): void {
   expireOffers(world);
   const ctx = context(world, rng);
   updateScouting(world, ctx);
+  const open = new Set(world.offers.map((offer) => offer.id));
   makeOffers(world, ctx);
+  declineForLoyalty(world, open);
   renewals(world, ctx);
   agentWork(world, ctx);
   pruneOffers(world);
+}
+
+/**
+ * Declared loyalty (release 1.0, X3; plan step 6.7): having said this season that they are
+ * staying, the player is not asked about every bid. Transfer, loan and pre-contract offers
+ * that arrived this week from clubs less than `loyaltyGap` reputation bigger are turned down
+ * for them, without a message each; the hub's weekly digest lists them. A much bigger club
+ * still asks.
+ */
+function declineForLoyalty(world: World, before: ReadonlySet<string>): void {
+  if (!loyalThisSeason(world)) return;
+  const club = world.clubs[world.players[world.career!.playerId]!.clubId!]!;
+  for (const offer of world.offers) {
+    if (before.has(offer.id) || offer.status !== 'terms' || offer.kind === 'renewal') continue;
+    const suitor = world.clubs[offer.clubId];
+    if (suitor && suitor.reputation >= club.reputation + CONFIG.career.story.loyaltyGap) continue;
+    declineOffer(world, offer.id);
+    for (let index = world.inbox.length - 1; index >= 0; index--)
+      if (world.inbox[index]!.actionId === offer.id) world.inbox.splice(index, 1);
+  }
 }
 
 /** Resolved offers older than two seasons, and their negotiations, are dropped. */
