@@ -184,6 +184,7 @@ export function ReelLive({
                 <span className="min-w-0">
                   <strong>{clip.beat.title}</strong>
                   <span>{clip.beat.cause}</span>
+                  {clip.beat.rating && <span className="reel-beat-rating">{clip.beat.rating}</span>}
                 </span>
               </div>
             )}

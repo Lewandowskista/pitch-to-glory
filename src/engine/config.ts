@@ -343,21 +343,21 @@ export const CONFIG = {
       moments: 10,
       fewest: 6,
       /** Decision chains (X1a): the planned steps a credit is measured against. */
-      chainSteps: 12,
+      chainSteps: 10.5,
       decision: {
         shooting: 0.2,
         passing: 0.35,
         dribbling: 0.36,
-        defending: 0.35,
-        goalkeeping: 0.3,
+        defending: 0.27,
+        goalkeeping: 0.2,
       },
-      goal: 0.9,
-      assist: 0.85,
-      repeat: 0.55,
-      hatTrick: 1.2,
-      stop: 0.9,
+      goal: 1.0,
+      assist: 0.92,
+      repeat: 0.7,
+      hatTrick: 1.4,
+      stop: 1.0,
       stopFloor: 0.3,
-      stopCap: 0.85,
+      stopCap: 0.95,
       error: -0.4,
       result: 0.2,
       cleanSheet: 0.25,
@@ -428,6 +428,11 @@ export const CONFIG = {
      * data in `match/situations22.ts`; the scalars are here.
      */
     moments22: {
+      /**
+       * The most any option's chance shows (and is) on match-22: a near-certain option can still
+       * fail without the card looking like it lied. Release 1.0 match tuning (P3).
+       */
+      maximumOdds: 0.95,
       /** Framing sentences per situation (the shootout keeps its three). */
       situationVariants: 5,
       /**
@@ -581,6 +586,30 @@ export const CONFIG = {
         addedMinutes: 3,
       },
       debutBy: 15,
+      /**
+       * The final step's floor (match tuning, P3): at least one option offers this chance, by a
+       * named factor ("Set up well"), unless the finish is one its stakes line calls a hard
+       * chance (`hardFinishes`: a long shot, the weaker foot, a ball on the line).
+       */
+      floor: 0.45,
+      /** The edge tilt (`edgeTilt`): from this minute, per goal behind (up to `margin`), and the risk level's. */
+      tilt: { from: 60, margin: 2, urgency: 0.4, risk: 0.2 },
+      /** An edge's distance from 1 is spread by this (match tuning, P1): bold edges bigger, cautious ones smaller. */
+      edgeSpread: 1.3,
+      /**
+       * Decisive chains count more toward the rating (match tuning, P4): a penalty, a penalty
+       * save or a goal-line stop by `situation`, and any chain from minute `late` in a game
+       * within a goal (the late winner, the equaliser) by `closeLate`, at most `cap` together.
+       * Credit and par scale together, so the rating still centres.
+       */
+      decisive: {
+        situations: ['penalty', 'penalty-save', 'goal-line'] as readonly string[],
+        situation: 1.25,
+        late: 75,
+        closeLate: 1.2,
+        cap: 1.5,
+      },
+      hardFinishes: ['edge-of-area', 'weak-foot', 'goal-line', 'penalty-save'] as readonly string[],
       /** A match's career drought: this many matches without a positive chain. */
       droughtMatches: 3,
       /** Rating involvement: √(`rating22.chainSteps` ÷ planned steps), planned steps = chains × this. */

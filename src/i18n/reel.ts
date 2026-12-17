@@ -19,6 +19,13 @@ const reelEn = {
   waveTitle: 'Momentum · last 20 minutes',
   waveLabel:
     'Momentum over the last 20 minutes: {home} {homeShare}% of the pressure, {away} {awayShare}%.',
+  /** A short live line under the wave: who the run of play favours. */
+  liveLine: {
+    home: '{team} on top',
+    away: '{team} on top',
+    even: 'An even game',
+    quiet: 'A quiet spell: the next chance is coming',
+  },
   addedBoard: '+{minutes}',
   addedBoardLabel: plurals({ one: '1 minute added', other: '{count} minutes added' }),
   /** Event chips that slide into the ticker. */
@@ -68,10 +75,33 @@ const reelEn = {
       success: 'It failed',
     },
     causeLine: '{cause} · {chance}%',
-    attributeUp: 'Your {attribute} did it',
-    attributeDown: 'Your {attribute} fell short',
-    factorUp: '{factor} helped',
-    factorDown: '{factor} beat you',
+    /** The factor's shift in points, when it is big enough to quote. */
+    points: '{cause} ({points} pts)',
+    /** A cause by its kind (engine/match/cause.ts) and what the factor is. */
+    cause: {
+      helped: {
+        attribute: 'Your {attribute} did it',
+        read: 'You read it: {factor}',
+        other: '{factor} helped',
+      },
+      despite: {
+        attribute: 'It came off despite your {attribute}',
+        read: 'It came off against the read: {factor}',
+        other: 'It came off despite {factor}',
+      },
+      cost: {
+        attribute: 'Your {attribute} fell short',
+        read: 'Against the read: {factor}',
+        other: '{factor} cost you',
+      },
+      unlucky: {
+        attribute: 'Unlucky: your {attribute} was good enough',
+        read: 'Unlucky: you read it right, {factor}',
+        other: 'Unlucky: {factor} was with you',
+      },
+    },
+    /** The chain's change to the live rating, on the beat that ends it. */
+    rating: 'Rating {amount}',
     noneUp: 'It came off',
     noneDown: 'Not this time',
     announce: '{title}. {cause}.',

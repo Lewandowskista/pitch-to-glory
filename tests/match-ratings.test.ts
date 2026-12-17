@@ -219,7 +219,7 @@ describe('match-22 ratings', () => {
 
   it('can still go below 5 after a disaster, but the soft limit slows the fall', () => {
     const session = sessionFor('CB');
-    for (let error = 0; error < 4; error++)
+    for (let error = 0; error < 6; error++)
       moment(
         session,
         'defending',

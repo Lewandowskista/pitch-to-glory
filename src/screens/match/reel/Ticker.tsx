@@ -101,6 +101,17 @@ export function TickerPanel({
           )}
         </div>
       </figure>
+      {!building && !compact && (
+        <p className="reel-live-line" data-testid="live-line">
+          {chips.length === 0
+            ? r.liveLine.quiet
+            : share >= 58
+              ? matchFormat(r.liveLine.home, { team: setup.home.name })
+              : share <= 42
+                ? matchFormat(r.liveLine.away, { team: setup.away.name })
+                : r.liveLine.even}
+        </p>
+      )}
       {building && (
         <p className="reel-building" data-testid="chance-building">
           {defending(building) ? r.building.defence : r.building.attack}

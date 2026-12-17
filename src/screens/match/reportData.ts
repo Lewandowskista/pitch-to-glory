@@ -284,3 +284,30 @@ export function reactionKey(session: MatchSession, who: 'manager' | 'fans'): str
     ? `match.reaction.fans.story.${story}`
     : `match.reaction.manager.story.${story}.${engine.endsWith('.poor') ? 'poor' : 'good'}`;
 }
+
+/** One chain's part in the rating, for "What drove your rating" (match tuning, P4). */
+export interface RatingDriver {
+  id: string;
+  minute: number;
+  addedTime?: number;
+  outcome: string;
+  rating: number;
+}
+/**
+ * The two or three chains that moved the rating most, by size and then by time: a late winner,
+ * a stop on the line, a ball given away. Chains that moved it less than `driverFloor` are left
+ * out, so a quiet match lists fewer.
+ */
+export function ratingDrivers(session: MatchSession, limit = 3, floor = 0.1): RatingDriver[] {
+  return (session.state.chains ?? [])
+    .filter((chain) => chain.rating !== undefined && Math.abs(chain.rating) >= floor)
+    .map((chain) => ({
+      id: chain.id,
+      minute: chain.minute,
+      ...(chain.addedTime ? { addedTime: chain.addedTime } : {}),
+      outcome: chain.outcome,
+      rating: chain.rating!,
+    }))
+    .sort((a, b) => Math.abs(b.rating) - Math.abs(a.rating) || a.minute - b.minute)
+    .slice(0, limit);
+}

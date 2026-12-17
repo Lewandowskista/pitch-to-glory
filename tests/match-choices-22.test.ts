@@ -325,7 +325,10 @@ describe('skills as mechanics (match-22)', () => {
 
   it('Ball Winner and Maestro start counters; a keeper with Distributor throws one', () => {
     const plain = buildChoices(context('defend-attack', { budget: { for: 0, against: 0.06 } }));
-    expect(plain.every((c) => c.stakes.successGoal === 0)).toBe(true);
+    // The match tuning: winning the ball high (intercept, tackle) starts a counter; jockeying,
+    // the safe option, does not.
+    expect(plain.find((c) => c.id === 'jockey')!.stakes.successGoal).toBe(0);
+    expect(plain.find((c) => c.id === 'tackle')!.stakes.successGoal).toBeGreaterThan(0);
     const winner = buildChoices(
       context('defend-attack', {
         budget: { for: 0, against: 0.06 },

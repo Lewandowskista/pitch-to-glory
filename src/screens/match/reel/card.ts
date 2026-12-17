@@ -4,19 +4,21 @@ import { matchFormat, matchLabel, hasMatchLabel } from '../../../i18n/match';
 import { chanceMeaning, type ChanceMeaning } from '../choices';
 import { clockText } from './clock';
 import type { ChainView } from './chain';
+import type { OptionStakes } from '../../../engine/match/core';
 
 /*
  * The decision card (docs/EXPERIENCE-REDESIGN-1.0.md §1.4): a stakes header of at most 12
  * words with progress pips, then per option a verb of at most three words, one percentage
  * naming its outcome ("Goal 34%"), the band (Likely ≥ 65%, Even 40–64%, Long shot < 40%) and
- * the declared consequence of failure. The options hold at most 20 words in all: consequences
- * are dropped, mildest first, until they fit. The factors and the value sit behind "Why?".
+ * two chips: what it pays if it comes off and what it costs if it fails ("Goal +0.8", "Ball lost
+ * −0.2", in rating points). The options hold at most 30 words in all: the declared
+ * consequence of failure (which the cost chip names) is dropped, mildest first, until they fit. The factors and the value sit behind "Why?".
  *
  * Words are counted as the player reads them: tokens with a letter ("Goal", "Long", "shot");
  * a percentage or a clock ("34%", "88′") is a figure, not a word.
  */
 export const HEADER_WORDS = 12;
-export const OPTION_WORDS = 20;
+export const OPTION_WORDS = 30;
 export const VERB_WORDS = 3;
 
 export type Band = 'likely' | 'even' | 'long';
@@ -44,7 +46,39 @@ export interface CardOption {
   percent: string;
   band: Band;
   risk?: { kind: RiskKind; text: string; severity: number };
+  /** What it pays if it comes off and costs if it fails, in rating points (X1a tuning, P1). */
+  gain?: Chip;
+  cost?: Chip;
   choice: DecisionChoice;
+}
+/** A payoff or cost chip: "Goal +0.8", "Ball lost −0.2". */
+export interface Chip {
+  name: string;
+  /** Signed, with a real minus sign: "+0.8", "−0.25". */
+  amount: string;
+  value: number;
+}
+/** A rating change as shown: one decimal from half a point, two below ("+0.8", "−0.25"). */
+export function ratingAmount(value: number): string {
+  const size = Math.abs(value);
+  const digits = size >= 0.5 ? 1 : 2;
+  return `${value < 0 ? '−' : '+'}${size.toFixed(digits)}`;
+}
+function chipsOf(stakes: OptionStakes): Pick<CardOption, 'gain' | 'cost'> {
+  const gain = stakes.gain,
+    cost = stakes.cost;
+  return {
+    gain: {
+      name: r.card.chips.gain[stakes.gainKind] ?? r.card.chips.gain.pass!,
+      amount: ratingAmount(gain),
+      value: gain,
+    },
+    cost: {
+      name: r.card.chips.cost[stakes.costKind] ?? r.card.chips.cost.lost!,
+      amount: ratingAmount(cost),
+      value: cost,
+    },
+  };
 }
 export interface CardModel {
   header: string;
@@ -94,14 +128,24 @@ export function riskOf(choice: DecisionChoice): CardOption['risk'] {
   return undefined;
 }
 
-export const optionWords = (option: Pick<CardOption, 'verb' | 'percent' | 'band' | 'risk'>) =>
+export const optionWords = (
+  option: Pick<CardOption, 'verb' | 'percent' | 'band' | 'risk' | 'gain' | 'cost'>,
+) =>
   wordCount(option.verb) +
   wordCount(option.percent) +
   wordCount(r.card.band[option.band]) +
-  (option.risk ? wordCount(option.risk.text) : 0);
+  // The chips carry the consequence when there are any; the risk line is the fallback.
+  (option.gain || option.cost
+    ? wordCount(option.gain?.name ?? '') + wordCount(option.cost?.name ?? '')
+    : option.risk
+      ? wordCount(option.risk.text)
+      : 0);
 
 /** The options of a moment, within the word budget. */
-export function cardOptions(moment: Pick<KeyMoment, 'situationId' | 'choices'>): CardOption[] {
+export function cardOptions(
+  moment: Pick<KeyMoment, 'situationId' | 'choices'>,
+  stakes?: (choice: DecisionChoice) => OptionStakes,
+): CardOption[] {
   const options: CardOption[] = moment.choices.map((choice, index) => {
     const meaning = chanceMeaning(moment.situationId, choice.id);
     const chance = Math.round(choice.probability * 100);
@@ -121,13 +165,14 @@ export function cardOptions(moment: Pick<KeyMoment, 'situationId' | 'choices'>):
           : matchFormat(r.card.percent, { outcome: r.card.outcome[meaning], chance }),
       band: choice.band ?? bandOf(choice.probability),
       ...(risk ? { risk } : {}),
+      ...(stakes ? chipsOf(stakes(choice)) : {}),
       choice,
     };
   });
-  // Drop the mildest consequences first until the options fit their budget.
+  // Drop the mildest consequences first until the options fit their budget (chips stay).
   const total = () => options.reduce((sum, option) => sum + optionWords(option), 0);
   const withRisk = options
-    .filter((option) => option.risk)
+    .filter((option) => option.risk && !option.cost)
     .sort((a, b) => a.risk!.severity - b.risk!.severity || b.number - a.number);
   for (const option of withRisk) {
     if (total() <= OPTION_WORDS) break;
@@ -191,12 +236,13 @@ export function decisionCard(
   chain: ChainView | null,
   moment: KeyMoment,
   score: readonly [number, number],
+  stakes?: (choice: DecisionChoice) => OptionStakes,
 ): CardModel {
   const steps = chain?.steps ?? 1;
   return {
     header: stakesHeader(chain, moment, score),
     pips: steps > 1 ? { step: (chain?.step ?? 0) + 1, steps } : null,
-    options: cardOptions(moment),
+    options: cardOptions(moment, stakes),
   };
 }
 

@@ -25,7 +25,17 @@ import { LevelUpMoment } from './LevelUpMoment';
 import { GrowthBeat } from './GrowthBeat';
 import { ReportReel } from './reel/ReportReel';
 import { MomentsSection, StorySection } from './ReportStory';
-import { matchStory, momentRecap, pickVariant, reactionKey, xpBreakdown } from './reportData';
+import {
+  matchStory,
+  momentRecap,
+  pickVariant,
+  ratingDrivers,
+  reactionKey,
+  xpBreakdown,
+} from './reportData';
+import { clockText } from './reel/clock';
+import { ratingAmount } from './reel/card';
+import { reelText } from '../../i18n/reel';
 // The occasions' engine lines (match-22: a shootout kick's moment in the recap).
 import '../../i18n/occasions';
 /** The shootout kick by kick (match-22), with the occasions' copy. */
@@ -184,6 +194,7 @@ export function Report({
       ? [{ key: 'extra-time', label: c.report.extraTimeRating, value: extraTimeRating }]
       : []),
   ];
+  const drivers = useMemo(() => ratingDrivers(session), [session]);
   const quote = (key: string) => pickVariant(setup.seed, key, reactionVariants(key));
   // An unused substitute (match-22) has no rating, XP or fame from the match.
   const unused = report.bench?.cameOn === null;
@@ -496,6 +507,33 @@ export function Report({
                 <p className="m-0 pb-1 text-muted">{recording ? r.xpConfirming : r.xpPending}</p>
               )}
             </Disclosure>
+          )}
+          {drivers.length > 0 && (
+            <div className="match-drivers" data-testid="rating-drivers">
+              <h4 className="match-drivers-title">{r.drivers.title}</h4>
+              <ul>
+                {drivers.map((driver) => {
+                  const outcome =
+                    reelText.report.outcomes[driver.outcome as keyof typeof reelText.report.outcomes] ??
+                    driver.outcome;
+                  const clock = clockText(driver.minute, driver.addedTime);
+                  return (
+                    <li
+                      key={driver.id}
+                      className={driver.rating >= 0 ? 'is-up' : 'is-down'}
+                      aria-label={matchFormat(r.drivers.lineLabel, {
+                        clock,
+                        outcome,
+                        amount: ratingAmount(driver.rating),
+                      })}
+                    >
+                      <span>{matchFormat(r.drivers.line, { clock, outcome })}</span>
+                      <strong>{ratingAmount(driver.rating)}</strong>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
           <Disclosure summary={r.ratingHow}>
             <ul className="match-factors is-rating">

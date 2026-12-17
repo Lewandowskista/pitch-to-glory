@@ -558,6 +558,12 @@ const reportCopyEn = {
   why: 'Why it went this way',
   performance: 'Your performance',
   ratingHow: 'How your rating was worked out',
+  /** The report's short list of the chains that moved the rating most (match tuning, P4). */
+  drivers: {
+    title: 'What drove your rating',
+    line: '{clock} · {outcome}',
+    lineLabel: '{clock}, {outcome}: {amount} rating',
+  },
   xpDecisions: 'Key decisions that came off',
   mapsShow: 'Heatmap, passes and shots',
   mapsLoading: 'Drawing the maps…',

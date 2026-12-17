@@ -2,11 +2,12 @@ import type {
   ChoiceOutcome,
   DecisionOutcome,
   KeyMoment,
-  ProbabilityFactor,
 } from '../../../model/domain';
 import { t } from '../../../i18n';
 import { reelText as r } from '../../../i18n/reel';
 import { matchFormat, matchLabel } from '../../../i18n/match';
+import { causeOfResult } from '../../../engine/match/cause';
+import { ratingAmount } from './card';
 import { chanceMeaning, type ChanceMeaning } from '../choices';
 
 /*
@@ -19,6 +20,8 @@ export interface OutcomeBeat {
   success: boolean;
   title: string;
   cause: string;
+  /** The chain's rating change, on the beat that ends it: "Rating +0.4" (match tuning, P4). */
+  rating?: string;
   /** What screen readers hear. */
   announce: string;
 }
@@ -26,41 +29,39 @@ export interface OutcomeBeat {
 const attributeName = (name: string) =>
   t.world.attributes[name as keyof typeof t.world.attributes] ?? name;
 
-/** The factor that did most for (success) or against (failure) the chance. */
-function decisive(factors: readonly ProbabilityFactor[], success: boolean) {
-  let best: ProbabilityFactor | null = null;
-  for (const factor of factors) {
-    if (factor.labelKey === 'match.factor.base' || factor.labelKey === 'match.factor.limit')
-      continue;
-    const value = success ? factor.contribution : -factor.contribution;
-    if (value > 0.004 && (!best || value > (success ? best.contribution : -best.contribution)))
-      best = factor;
-  }
-  return best;
-}
-
 /**
- * The one-line reason from the factor that weighed most, as the chain's own cause picks it
- * (X1a `ChainStepResult.cause`), named in the player's terms: "Your finishing fell short".
+ * The one-line reason, from the factor that moved the odds most (engine/match/cause.ts, which
+ * the chain's stored line shares): named for what it did, with its size in points when it is
+ * big enough to quote. "Your finishing fell short (−9 pts) · 41%".
  */
 export function causeText(
   outcome: Pick<DecisionOutcome, 'success' | 'probability' | 'factors'>,
   attributes: readonly string[],
 ): string {
   const chance = Math.round(outcome.probability * 100);
-  const factor = decisive(outcome.factors, outcome.success);
-  const text = !factor
-    ? outcome.success
-      ? r.beat.noneUp
-      : r.beat.noneDown
-    : factor.labelKey === 'match.factor.attribute' && attributes[0]
-      ? matchFormat(outcome.success ? r.beat.attributeUp : r.beat.attributeDown, {
-          attribute: attributeName(attributes[0]).toLowerCase(),
-        })
-      : matchFormat(outcome.success ? r.beat.factorUp : r.beat.factorDown, {
-          factor: matchLabel(factor.labelKey),
+  const cause = causeOfResult(outcome.factors, outcome.success);
+  if (cause.kind === 'odds' || !cause.factor)
+    return matchFormat(r.beat.causeLine, {
+      cause: outcome.success ? r.beat.noneUp : r.beat.noneDown,
+      chance,
+    });
+  const family = cause.factor === 'match.factor.attribute' && attributes[0]
+    ? 'attribute'
+    : cause.factor.startsWith('match.read.')
+      ? 'read'
+      : 'other';
+  const text = matchFormat(r.beat.cause[cause.kind][family], {
+    attribute: attributes[0] ? attributeName(attributes[0]).toLowerCase() : '',
+    factor: matchLabel(cause.factor),
+  });
+  const quoted =
+    cause.points === undefined
+      ? text
+      : matchFormat(r.beat.points, {
+          cause: text,
+          points: `${cause.points > 0 ? '+' : '−'}${Math.abs(cause.points)}`,
         });
-  return matchFormat(r.beat.causeLine, { cause: text, chance });
+  return matchFormat(r.beat.causeLine, { cause: quoted, chance });
 }
 
 /** A chain step's named outcome (X1a) in the beat's words: "Past him", "Saved", "Won it". */
@@ -82,6 +83,8 @@ const OUTCOME_MEANING: Partial<Record<ChoiceOutcome, ChanceMeaning>> = {
 export function outcomeBeat(
   moment: Pick<KeyMoment, 'situationId' | 'choices'>,
   outcome: DecisionOutcome,
+  /** What the chain did to the live rating, when this step ended it. */
+  chainRating?: number,
 ): OutcomeBeat {
   const choice = moment.choices.find((entry) => entry.id === outcome.input.choiceId);
   const meaning = choice?.outcome
@@ -89,10 +92,18 @@ export function outcomeBeat(
     : chanceMeaning(moment.situationId, outcome.input.choiceId);
   const title = (outcome.success ? r.beat.success : r.beat.failure)[meaning];
   const line = causeText(outcome, choice?.attributes ?? []);
+  const rating =
+    chainRating === undefined
+      ? undefined
+      : matchFormat(r.beat.rating, { amount: ratingAmount(chainRating) });
   return {
     success: outcome.success,
     title,
     cause: line,
-    announce: matchFormat(r.beat.announce, { title, cause: line }),
+    ...(rating ? { rating } : {}),
+    announce: matchFormat(r.beat.announce, {
+      title,
+      cause: rating ? `${line}. ${rating}` : line,
+    }),
   };
 }

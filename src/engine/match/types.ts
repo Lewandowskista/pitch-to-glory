@@ -255,6 +255,13 @@ export interface ChainState {
   staged?: { id: string; state: string }[];
   /** The edges so far, multiplied out: how much bigger the chance (or smaller the danger). */
   value?: number;
+  /**
+   * How much the chain counts toward the rating (match tuning, P4): above 1 for a penalty, a
+   * goal-line stop or a close game's last quarter hour. Credit and par scale together.
+   */
+  weight?: number;
+  /** The live rating when the chain opened, for the rating it moved (`ChainSummary.rating`). */
+  ratingFrom?: number;
 }
 /** A finished chain, as the ticker, the report and the career read it. */
 export interface ChainSummary {
@@ -272,6 +279,8 @@ export interface ChainSummary {
   climax?: true;
   hero?: true;
   results: ChainStepResult[];
+  /** What the chain did to the live rating (match tuning, P4), to two decimals. */
+  rating?: number;
 }
 /** Who a chain step involves, for the clip (a cast of at most seven, and faint ghosts). */
 export interface ChainCast {

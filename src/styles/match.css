@@ -3858,3 +3858,40 @@
     font-size: 2rem;
   }
 }
+
+/* "What drove your rating": the two or three chains that moved it most (match tuning, P4). */
+.match-drivers {
+  margin-bottom: 0.5rem;
+}
+.match-drivers-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.match-drivers ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.match-drivers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-soft);
+  font-weight: 700;
+}
+.match-drivers li.is-up strong {
+  color: var(--color-accent);
+}
+.match-drivers li.is-down strong {
+  color: var(--color-danger);
+}
+.match-drivers strong {
+  font-variant-numeric: tabular-nums;
+}
