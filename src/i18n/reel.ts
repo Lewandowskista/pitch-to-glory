@@ -101,6 +101,18 @@ const reelEn = {
         other: 'Unlucky: it was on',
       },
     },
+    /**
+     * A finish that failed but left something real (engine `attempt`): the beat's title, short
+     * and plain (40 characters at most).
+     */
+    attempt: {
+      saved: 'Forced a save',
+      corner: 'Won a corner',
+      woodwork: 'Off the post',
+      blocked: 'Blocked, but you got it away',
+      teammate: 'Your ball got a shot away',
+      missed: 'Their shot missed',
+    },
     /** The chain's change to the live rating, on the beat that ends it. */
     rating: 'Rating {amount}',
     noneUp: 'It came off',
@@ -152,6 +164,7 @@ const reelEn = {
       goal: 'Goal',
       assist: 'Assist',
       chance: 'Chance',
+      attempt: 'Good attempt',
       stop: 'Stopped',
       won: 'Won it',
       lost: 'Lost it',

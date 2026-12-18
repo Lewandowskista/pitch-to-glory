@@ -81,14 +81,14 @@ const PREVIOUS_SESSIONS = '3f20bccd556199d645310c63';
  * then each lead-in's reference reach and the breaks they give away taken from the opposition.
  */
 const EXPECTED: Record<string, { hash: string; goals: number; moments: number }> = {
-  GK: { hash: '33208c6274e5b8aef69eed2f', goals: 48, moments: 215 },
-  CB: { hash: '787a4ac26e810ec09902b4ac', goals: 68, moments: 206 },
-  LB: { hash: 'df50d705536af2bfb04169b7', goals: 65, moments: 238 },
-  DM: { hash: 'c43316eb9750d659832153e1', goals: 62, moments: 258 },
-  CM: { hash: '7e977057e0c11f1109a3af18', goals: 71, moments: 234 },
-  AM: { hash: '027b8a722f31c74a96d308b0', goals: 76, moments: 240 },
-  RW: { hash: '5f3d6baf17bd5374218bbfcb', goals: 53, moments: 256 },
-  ST: { hash: 'ae7025029ea0e4a9f2ee3ec0', goals: 67, moments: 229 },
+  GK: { hash: '573cc8d32ebf97d52c97b239', goals: 48, moments: 215 },
+  CB: { hash: '4fc118ecb33435a09540c19b', goals: 68, moments: 209 },
+  LB: { hash: 'afb2a6f06e5fa135966b98ca', goals: 65, moments: 238 },
+  DM: { hash: '0e2a3311ab6ec5168e5cbc8f', goals: 62, moments: 258 },
+  CM: { hash: '5c204d0c2b5a0db180c8ad82', goals: 71, moments: 234 },
+  AM: { hash: '13696da6b9968ebf382ba5fb', goals: 76, moments: 240 },
+  RW: { hash: '38c153d67a24b451c1df7932', goals: 53, moments: 256 },
+  ST: { hash: '0212e47f55bc41bfd4050f29', goals: 67, moments: 229 },
 };
 
 const world = generateWorld('match-outcome-snapshot', { format: 'legacy' });

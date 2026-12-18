@@ -1,4 +1,4 @@
-import type { KeyMoment, ReplayFrame } from '../../../model/domain';
+import type { DecisionOutcome, KeyMoment, ReplayFrame } from '../../../model/domain';
 import {
   applyMatchCommand,
   createMatchSession,
@@ -84,6 +84,23 @@ export function replayClip(
     deciding: false,
     shotPath: timeline.strike !== null,
     goal: goalEvent ? (goalEvent.teamId === session.setup.home.id ? 0 : 1) : null,
-    ...(found ? { beat: outcomeBeat(moment, found.outcome) } : {}),
+    ...(found
+      ? {
+          beat: outcomeBeat(
+            moment,
+            found.outcome,
+            undefined,
+            attemptOf(session, moment, found.outcome),
+          ),
+        }
+      : {}),
   };
+}
+
+/** What a chain's finish came to when it failed but left something real: the beat says so. */
+function attemptOf(session: MatchSession, moment: KeyMoment, outcome: DecisionOutcome) {
+  const chain = session.state.chains?.find((entry) => entry.id === moment.chainId);
+  return chain && chain.results.at(-1)?.choiceId === outcome.input.choiceId
+    ? chain.attempt
+    : undefined;
 }

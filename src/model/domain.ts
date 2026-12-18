@@ -1737,7 +1737,18 @@ export interface MatchEvent {
   /** On chain events (engine match-22): the chain, and on its end how it ended. */
   chainId?: Id;
   chainOutcome?:
-    'goal' | 'assist' | 'chance' | 'stop' | 'won' | 'lost' | 'conceded' | 'foul' | 'card';
+    | 'goal'
+    | 'assist'
+    | 'chance'
+    | 'attempt'
+    | 'stop'
+    | 'won'
+    | 'lost'
+    | 'conceded'
+    | 'foul'
+    | 'card';
+  /** On a chain's end as a good attempt: what it came to (engine match-22). */
+  chainAttempt?: 'saved' | 'corner' | 'woodwork' | 'blocked' | 'teammate' | 'missed';
 }
 export type CardKind = 'yellow' | 'second-yellow' | 'red';
 /** Where a shot that did not go in ended (engine match-22). */

@@ -21,6 +21,9 @@ import { LEAD_IN_IDS } from '../src/engine/match/chainTable';
 import { hasMatchLabel } from '../src/i18n/match';
 import { hasCommentaryLabel } from '../src/i18n/commentary';
 import { momentCopy } from '../src/i18n/momentsCopy';
+import { shotEnding } from '../src/engine/match/shots';
+import { bestChain } from '../src/engine/career/honours/moments';
+import { reelText } from '../src/i18n/reel';
 import { expectReplays, onEngine } from './support/engines';
 import type { Position } from '../src/model/domain';
 
@@ -181,6 +184,95 @@ describe('decision chains (match-22)', () => {
   it('copy every chain key', () => {
     for (const key of Object.keys(momentCopy)) expect(hasMatchLabel(key)).toBe(true);
     expect(hasMatchLabel('match.director.drought')).toBe(true);
+  });
+});
+
+describe('good attempts (a failed finish that left something real)', () => {
+  /** The events a chain played, from its start line to its end line. */
+  const eventsOf = (session: MatchSession, id: string) => {
+    const events = session.state.match.events;
+    const from = events.findIndex((e) => e.kind === 'chain-start' && e.chainId === id);
+    const to = events.findIndex((e) => e.kind === 'chain-end' && e.chainId === id);
+    return events.slice(from, to + 1);
+  };
+  const attacking = (kind: string) => kind !== 'defence' && kind !== 'keeper';
+  const chains = played.flatMap(({ session }) =>
+    session.state.chains!.map((chain) => ({ session, chain })),
+  );
+  const failedFinish = ({ chain }: (typeof chains)[number]) =>
+    chain.results.length === chain.steps && !chain.results.at(-1)!.success;
+
+  it('count a failed finish with a saved, blocked or woodwork shot, or a teammate’s shot', () => {
+    const attempts = chains.filter(({ chain }) => chain.outcome === 'attempt');
+    expect(attempts.length).toBeGreaterThan(10);
+    for (const { session, chain } of attempts) {
+      expect(chain.positive).toBe(true);
+      expect(chain.attempt).toBeDefined();
+      expect(chain.results.at(-1)!.success).toBe(false);
+      const events = eventsOf(session, chain.id);
+      const end = events.at(-1)!;
+      expect(end.chainOutcome).toBe('attempt');
+      expect(end.chainAttempt).toBe(chain.attempt);
+      expect(hasCommentaryLabel(end.commentaryKey)).toBe(true);
+      expect(reelText.beat.attempt[chain.attempt!].length).toBeLessThanOrEqual(40);
+      const own = session.setup.players[session.setup.selectedPlayerId]!.clubId;
+      const shots = events.filter((e) => e.kind === 'shot');
+      if (attacking(chain.kind)) {
+        expect(shots.some((e) => e.teamId === own)).toBe(true);
+        const mine = shots.find((e) => e.playerId === session.setup.selectedPlayerId);
+        if (chain.attempt === 'teammate') expect(mine).toBeUndefined();
+        if (chain.attempt === 'woodwork') expect(shotEnding(mine!)).toBe('woodwork');
+        if (chain.attempt === 'corner') expect(shotEnding(mine!)).toBe('parry');
+      } else {
+        expect(chain.attempt).toBe('missed');
+        expect(shots.some((e) => e.teamId !== own)).toBe(true);
+        expect(events.some((e) => e.kind === 'goal' && e.teamId !== own)).toBe(false);
+      }
+    }
+  });
+
+  it('keep a failed finish with nothing to show as lost, and a shot off target a plain chance', () => {
+    const lost = chains.filter((entry) => entry.chain.outcome === 'lost' && failedFinish(entry));
+    expect(lost.length).toBeGreaterThan(10);
+    for (const { session, chain } of lost) {
+      const own = session.setup.players[session.setup.selectedPlayerId]!.clubId;
+      const shots = eventsOf(session, chain.id).filter((e) => e.kind === 'shot');
+      // Attacking, none of the team's shots; defending, none of theirs.
+      expect(shots.some((e) => (e.teamId === own) === attacking(chain.kind))).toBe(false);
+      expect(chain.positive).toBe(false);
+    }
+    const plain = chains.filter(
+      (entry) =>
+        entry.chain.outcome === 'chance' &&
+        failedFinish(entry) &&
+        !eventsOf(entry.session, entry.chain.id).some((e) => e.kind === 'goal'),
+    );
+    expect(plain.length).toBeGreaterThan(0);
+    for (const { session, chain } of plain) {
+      const mine = eventsOf(session, chain.id).filter(
+        (e) => e.kind === 'shot' && e.playerId === session.setup.selectedPlayerId,
+      );
+      for (const shot of mine) expect(['wide', 'over', null]).toContain(shotEnding(shot));
+    }
+  });
+
+  it('give a good attempt a small plus where the miss cost, and a lost chain still costs', () => {
+    expect(K.attemptRating).toBeGreaterThan(0);
+    expect(K.attemptRating).toBeLessThan(0.1);
+    const rated = (outcome: string) =>
+      chains
+        .filter(({ chain }) => chain.outcome === outcome && chain.rating !== undefined)
+        .map(({ chain }) => chain.rating!);
+    const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+    expect(mean(rated('attempt'))).toBeGreaterThan(mean(rated('lost')));
+    expect(mean(rated('lost'))).toBeLessThan(0);
+  });
+
+  it('never make a saved shot a Moment: only real highlights are kept', () => {
+    const attempt = chains.find(({ chain }) => chain.outcome === 'attempt')!.chain;
+    expect(bestChain([attempt])).toBeNull();
+    const goal = { ...attempt, outcome: 'goal' as const, positive: true };
+    expect(bestChain([attempt, goal])?.outcome).toBe('goal');
   });
 });
 

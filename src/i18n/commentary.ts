@@ -148,6 +148,36 @@ const commentaryEn: Record<string, readonly string[]> = {
     'Good work from {player}.',
     '{player} keeps it alive.',
   ],
+  'chain-attempt-saved': [
+    '{player} forces a save.',
+    'A good effort from {player}, and the keeper has to save.',
+    '{player} makes the keeper work.',
+  ],
+  'chain-attempt-corner': [
+    '{player} wins a corner.',
+    'The keeper turns {player}’s effort away for a corner.',
+    'A corner, thanks to {player}.',
+  ],
+  'chain-attempt-woodwork': [
+    '{player} hits the woodwork.',
+    'So close: {player} is denied by the frame of the goal.',
+    'Off the post from {player}.',
+  ],
+  'chain-attempt-blocked': [
+    '{player}’s shot is blocked, but the move lives on.',
+    'Blocked, but {player} got it away.',
+    'A defender gets in the way of {player}’s effort.',
+  ],
+  'chain-attempt-teammate': [
+    '{player}’s ball gets a shot away.',
+    'Not quite perfect from {player}, but a teammate gets a shot off.',
+    '{player} finds a teammate, who has a go.',
+  ],
+  'chain-attempt-missed': [
+    '{player} has kept him out, and the shot misses.',
+    'Nothing comes of their chance, with {player} close by.',
+    'They shoot, and it misses. {player} gets away with it.',
+  ],
   'chain-lost': ['The moment passes for {player}.', 'Nothing comes of it.', 'It breaks down.'],
   'chain-conceded': ['And they score from it.', 'Costly for {player}.', 'They punish it.'],
   'chain-foul': [

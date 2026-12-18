@@ -25,12 +25,14 @@ import type {
   DecisionChoice,
   DecisionOutcome,
   KeyMoment,
+  MatchEvent,
   MomentRead,
   OutcomeBand,
   Position,
 } from '../../model/domain';
 import { createRng } from '../rng';
 import type {
+  AttemptKind,
   ChainCast,
   ChainKind,
   ChainOutcome,
@@ -68,7 +70,8 @@ import { causeOfResult } from './cause';
 import { contextReads, drawReads, markedBy } from './reads';
 import { openMoment, withBookings } from './moments';
 import { chance, event, finisher, line } from './events';
-import { addRating, creditDecision, errorCredit } from './report';
+import { addRating, creditAttempt, creditDecision, errorCredit } from './report';
+import { shotEnding } from './shots';
 import { referenceOdds, resolveChoice, rollBooking } from './resolve';
 import { momentCount } from './bench';
 import { provideChains } from './chainRuntime';
@@ -83,7 +86,14 @@ import {
 } from './shared';
 
 const K = C.chains;
-const POSITIVE: ReadonlySet<ChainOutcome> = new Set(['goal', 'assist', 'chance', 'stop', 'won']);
+const POSITIVE: ReadonlySet<ChainOutcome> = new Set([
+  'goal',
+  'assist',
+  'chance',
+  'attempt',
+  'stop',
+  'won',
+]);
 
 // ── Planning ──────────────────────────────────────────────────────────────────
 
@@ -105,7 +115,8 @@ function edgeTilt(next: MatchSession): number {
   const m = next.state.match;
   const side = selectedSide(next.setup);
   const margin = m.score[side]! - m.score[1 - side]!;
-  const lateness = m.minute >= T.from ? Math.max(-T.margin, Math.min(T.margin, -margin)) / T.margin : 0;
+  const lateness =
+    m.minute >= T.from ? Math.max(-T.margin, Math.min(T.margin, -margin)) / T.margin : 0;
   const risk = m.tactics.risk === 'high' ? 1 : m.tactics.risk === 'low' ? -1 : 0;
   return round6(lateness * T.urgency + risk * T.risk);
 }
@@ -334,7 +345,9 @@ function capChoices(choices: DecisionChoice[]): DecisionChoice[] {
  */
 function withFloor(choices: DecisionChoice[], situationId: string): DecisionChoice[] {
   if (K.hardFinishes.includes(situationId) || !choices.length) return choices;
-  const best = choices.reduce((top, choice) => (choice.probability > top.probability ? choice : top));
+  const best = choices.reduce((top, choice) =>
+    choice.probability > top.probability ? choice : top,
+  );
   if (best.probability >= K.floor) return choices;
   const lifted = {
     ...best,
@@ -782,6 +795,7 @@ export function answerChainStep(next: MatchSession, choiceId: string): 'continue
   const finish = chain.step === chain.path.length - 1;
   const first = m.events.length;
   let outcome: ChainOutcome;
+  let attempt: AttemptKind | undefined;
   let success: boolean;
   if (!finish) {
     const answer = resolveLeadIn(next, moment, choice);
@@ -818,9 +832,19 @@ export function answerChainStep(next: MatchSession, choiceId: string): 'continue
       success,
       cause: causeOf(choice, success),
     });
-    outcome = finishResult(next, moment, choice, success, first);
+    const result = finishResult(next, moment, choice, success, first);
+    outcome = result.outcome;
+    attempt = result.attempt;
+    // A good attempt rates a little above zero instead of the miss's cost (`chains.attemptRating`).
+    if (attempt)
+      creditAttempt(
+        next,
+        templateOf(moment.situationId, choice.id)!.family,
+        referenceOdds(choice, true),
+        K.attemptRating,
+      );
   }
-  endChain(next, outcome);
+  endChain(next, outcome, attempt);
   return 'ended';
 }
 
@@ -923,7 +947,7 @@ function finishResult(
   choice: DecisionChoice,
   success: boolean,
   first: number,
-): ChainOutcome {
+): { outcome: ChainOutcome; attempt?: AttemptKind } {
   const setup = next.setup,
     m = next.state.match;
   const side = selectedSide(setup);
@@ -933,22 +957,70 @@ function finishResult(
   const own = sideTeam(next, side),
     theirs = sideTeam(next, 1 - side);
   const goals = events.filter((entry) => entry.kind === 'goal');
-  if (template?.foulOnSuccess && success) return 'foul';
-  if (events.some((entry) => entry.kind === 'card' && entry.playerId === you)) return 'card';
-  if (goals.some((entry) => entry.teamId === theirs)) return 'conceded';
-  if (goals.some((entry) => entry.teamId === own && entry.playerId === you)) return 'goal';
-  if (goals.some((entry) => entry.teamId === own && entry.assistId === you)) return 'assist';
-  if (goals.some((entry) => entry.teamId === own)) return 'chance';
-  if (!template) return success ? 'won' : 'lost';
-  if (template.direct === 'for') return 'chance';
-  if (template.direct === 'against' || template.opponent === 'attacker')
-    return success ? 'stop' : 'lost';
-  if (!success) return 'lost';
-  return events.some((entry) => entry.kind === 'shot' && entry.teamId === own) ? 'chance' : 'won';
+  const done = (outcome: ChainOutcome) => ({ outcome });
+  if (template?.foulOnSuccess && success) return done('foul');
+  if (events.some((entry) => entry.kind === 'card' && entry.playerId === you)) return done('card');
+  if (goals.some((entry) => entry.teamId === theirs)) return done('conceded');
+  if (goals.some((entry) => entry.teamId === own && entry.playerId === you)) return done('goal');
+  if (goals.some((entry) => entry.teamId === own && entry.assistId === you)) return done('assist');
+  if (goals.some((entry) => entry.teamId === own)) return done('chance');
+  if (!template) return done(success ? 'won' : 'lost');
+  if (template.direct === 'for') {
+    // A shot that did not go in was always a chance; one saved, blocked, turned round the post
+    // or off the woodwork is said so (a shot off target stays a plain chance).
+    if (success) return done('chance');
+    const good = goodAttempt(next, events, own, theirs, you);
+    return good.outcome === 'attempt' ? good : done('chance');
+  }
+  if (template.direct === 'against' || template.opponent === 'attacker') {
+    if (success) return done('stop');
+    return goodAttempt(next, events, own, theirs, you);
+  }
+  if (!success) return goodAttempt(next, events, own, theirs, you);
+  return done(
+    events.some((entry) => entry.kind === 'shot' && entry.teamId === own) ? 'chance' : 'won',
+  );
+}
+
+/**
+ * A failed finish that still left something real (match-22 `attempt`), judged from the events
+ * the finish produced: a shot of yours saved, parried to a corner, blocked or off the woodwork;
+ * a teammate's shot from your final ball; defending, the attacker's shot that missed with
+ * nothing conceded. A shot off target, or nothing at all, stays 'lost'.
+ */
+function goodAttempt(
+  next: MatchSession,
+  events: readonly MatchEvent[],
+  own: string,
+  theirs: string,
+  you: string,
+): { outcome: ChainOutcome; attempt?: AttemptKind } {
+  const lost = { outcome: 'lost' as const };
+  const good = (attempt: AttemptKind) => ({ outcome: 'attempt' as const, attempt });
+  const kind = next.state.decisionChain!.kind;
+  if (kind === 'defence' || kind === 'keeper')
+    return events.some((entry) => entry.kind === 'shot' && entry.teamId === theirs)
+      ? good('missed')
+      : lost;
+  const shots = events.filter((entry) => entry.kind === 'shot' && entry.teamId === own);
+  const mine = shots.find((entry) => entry.playerId === you);
+  if (mine) {
+    const ending = shotEnding(mine);
+    return ending === 'catch' || ending === 'smother' || ending === 'punch'
+      ? good('saved')
+      : ending === 'parry'
+        ? good('corner')
+        : ending === 'block'
+          ? good('blocked')
+          : ending === 'woodwork'
+            ? good('woodwork')
+            : lost;
+  }
+  return shots.length > 0 ? good('teammate') : lost;
 }
 
 /** The chain is over: its summary, its end line, and the director's note of its worth. */
-function endChain(next: MatchSession, outcome: ChainOutcome): void {
+function endChain(next: MatchSession, outcome: ChainOutcome, attempt?: AttemptKind): void {
   const s = next.state,
     setup = next.setup;
   const chain = s.decisionChain!;
@@ -958,6 +1030,7 @@ function endChain(next: MatchSession, outcome: ChainOutcome): void {
     minute: chain.minute,
     ...(chain.addedTime ? { addedTime: chain.addedTime } : {}),
     outcome,
+    ...(attempt ? { attempt } : {}),
     positive: POSITIVE.has(outcome),
     steps: chain.steps,
     ...(chain.prize !== undefined ? { prize: chain.prize } : {}),
@@ -978,10 +1051,15 @@ function endChain(next: MatchSession, outcome: ChainOutcome): void {
     'chain-end',
     player.clubId!,
     player.id,
-    line(next, `match.commentary.chain-${outcome}`, selectedSide(setup)),
+    line(
+      next,
+      `match.commentary.chain-${attempt ? `attempt-${attempt}` : outcome}`,
+      selectedSide(setup),
+    ),
   );
   end.chainId = chain.id;
   end.chainOutcome = outcome;
+  if (attempt) end.chainAttempt = attempt;
 }
 
 // The engine reaches the chains through the runtime (chainRuntime.ts): they register as they load.

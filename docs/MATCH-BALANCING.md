@@ -795,8 +795,19 @@ player's end, its budget at least 0.25. Climax: within a goal at 75′ the last 
 `droughtMatches` 3 matches without a positive chain (`Career.chainDrought`), the first and hero
 chains start in the hero's situations; the pre-match card says so. Never different odds.
 
-**Outcomes.** A chain ends as a goal, an assist, a chance (a shot, or a teammate's), a stop, a
-set piece or possession won (positive), or lost, conceded, a foul or a card.
+**Outcomes.** A chain ends as a goal, an assist, a chance (a shot, or a teammate's), a good
+attempt, a stop, a set piece or possession won (positive), or lost, conceded, a foul or a card.
+A **good attempt** (`attempt`, with `ChainSummary.attempt` and the end event's `chainAttempt`)
+is a finish that failed but left something real in the events it produced: the player's shot
+saved (a catch or smother), turned round the post for a corner (a parry; the clip restarts with a
+corner), blocked, or off the woodwork; a teammate's shot from a failed final ball; defending, the
+attacker's shot that missed with nothing conceded. How a shot of the player's ended is read from
+its line's variant (`shots.ts` `shotEnding`, the table the clip uses), so the ticker and the clip
+show it. A shot off target stays a plain `chance` (it always was one), and a failed finish with
+no event to show stays `lost`; a lead-in that fails is unchanged. The finish then rates
+`chains.attemptRating` (+0.03, before the chain's scale) in place of the miss's cost
+(`creditAttempt`, report.ts); a clear loss still costs. The Moments never keep an attempt
+(`bestChain` ranks by `chainOrder`).
 
 **Rating, XP, fame.** 5.3's par and asymmetric credit per step; a lead-in that comes off earns
 its decision credit even when the finish fails, a foul won half (`foulWonCredit`); credit scales
@@ -836,7 +847,6 @@ gave home 1.30 / away 1.31, home wins 35.9%, away 36.7%, close upsets 28.4%, wid
 the reference reach and the counters taken from the background: 2.58 goals a match, home 1.38 /
 away 1.20, home wins 40.6%, draws 27.1%, away 32.3%, close upsets 24.2%, wide upsets 8.7%.
 
-
 ## Match tuning (engine `match-22`, DESIGN-PRINCIPLES section 4)
 
 - **Stakes chips** (`optionStakes.ts`): gain is the decision credit plus the goal, assist or stop credit if it comes off; cost is the decision error plus the expected concession. Both are in rating points, from the same constants the rating uses, so the chips are the rating the report later shows. The safer option pays less because credit scales with `1 - chance`.
@@ -846,7 +856,6 @@ away 1.20, home wins 40.6%, draws 27.1%, away 32.3%, close upsets 24.2%, wide up
 - **Defender counters** (`COUNTER_22`) are small (0 to 5 points) so every base option still wins in some read.
 - **Rating**: `chains.decisive` (penalty, penalty save and goal line x1.25; late in a close game x1.2; cap 1.5) multiplies a chain's decision credit; `rating22` retuned: chainSteps 10.5, defending .27, goalkeeping .2, goal 1.0, assist .92, repeat .7, hatTrick 1.4, stop 1.0, stopCap .95. Band target: mean 6.5 to 6.9, sd 0.7 to 1.0, at most 3% at 9+ or 5 and below.
 
-
 ### Chain odds pass: attempt log (December 2026, not shipped)
 
 Goal: positive chains best >= 0.65 / random 0.50-0.60 / worst <= 0.35 (profile 100 matches,
@@ -854,15 +863,15 @@ seed match-profile; baseline best 46 / random 36 / worst 26, striker 0.51 goals 
 Lead-in base odds scaled in `chainTable.ts` (budgets rebalance through the reference reach, goals
 a match held at 2.82-2.84). Results (best / random / worst; asserted misses):
 
-| Change | Best / random / worst | Asserted misses |
-| ------ | --------------------- | --------------- |
-| lead-in bases x1.15 | 52 / 42 / 33 | striker 0.59 goals (gate 0.35-0.55), 1 dominant (link-spin 62%) |
-| x1.30 | 57 / 47 / 40 | striker 0.61, 7 dominant lead-ins |
-| x1.45 | 60 / 52 / 49 | 12 dominant lead-ins |
-| safest x1.35, rest x1.10 | 57 / 41 / 28 | 10 dominant (the safe option) |
-| safest x1.40, rest x1.25 | 56 / 45 / 36 | 9 dominant, AM 9+ 5% |
-| x1.30 + non-shot finishes x1.25 | 61 / 51 / 42 | 10 dominant, AM mean 7.21 |
-| x1.40 with `edgeSpread` 1.0 | 61 / 51 / 43 | 10 dominant |
+| Change                          | Best / random / worst | Asserted misses                                                 |
+| ------------------------------- | --------------------- | --------------------------------------------------------------- |
+| lead-in bases x1.15             | 52 / 42 / 33          | striker 0.59 goals (gate 0.35-0.55), 1 dominant (link-spin 62%) |
+| x1.30                           | 57 / 47 / 40          | striker 0.61, 7 dominant lead-ins                               |
+| x1.45                           | 60 / 52 / 49          | 12 dominant lead-ins                                            |
+| safest x1.35, rest x1.10        | 57 / 41 / 28          | 10 dominant (the safe option)                                   |
+| safest x1.40, rest x1.25        | 56 / 45 / 36          | 9 dominant, AM 9+ 5%                                            |
+| x1.30 + non-shot finishes x1.25 | 61 / 51 / 42          | 10 dominant, AM mean 7.21                                       |
+| x1.40 with `edgeSpread` 1.0     | 61 / 51 / 43          | 10 dominant                                                     |
 
 Findings: a uniform lift makes failure cheaper, so the bold option (higher edge, lower base) wins
 more reads; the safe-heavy lift makes the safe one dominate. Lead-ins are only part of the
@@ -870,3 +879,30 @@ losses: about a third of attack chains' negatives are failed non-shot finishes, 
 come from the budget's danger. Best >= 0.65 and worst <= 0.35 together need a wider spread than
 the reads give, and the striker goal gate, the lead-in band (0.6-0.75) and the dominance gate
 all move against a lift. Nothing was kept; the engine is unchanged.
+
+### Good attempts (December 2026, shipped)
+
+The owner's decision on the 46% problem: keep every step's odds, change what counts as a good
+ending (see `Outcomes` above). Measured with the same probe (100 matches a position, seed
+match-profile) before and after:
+
+|                                       | Before                                      | After                                   |
+| ------------------------------------- | ------------------------------------------- | --------------------------------------- |
+| Positive chains best / random / worst | 46 / 36 / 26%                               | 48 / 39 / 28%                           |
+| Matches with a positive chain         | 91%                                         | 93%                                     |
+| Rating mean (GK CB LB DM CM AM RW ST) | 6.71 6.72 6.76 6.67 6.87 6.69 6.59 6.66     | 6.73 6.76 6.81 6.69 6.90 6.70 6.62 6.68 |
+| Striker goals + assists a match       | 0.78                                        | 0.78                                    |
+| Goals a match, shots on target        | unchanged (snapshot goals identical), 36.4% | unchanged, 36.4%                        |
+
+The movement is small because a player's own failed shot was already a `chance` (`direct: 'for'`
+finishes), so the new outcome mostly renames it with a plain line ("Forced a save", "Won a
+corner", "Off the post") and takes back its rating cost. What it adds to positivity is a failed
+final ball that still got a teammate's shot away and a defender's failed finish where the
+attacker's shot missed. The rest of the negatives are failed lead-ins and failed finishes with
+nothing to show; counting those would not be honest. Target not met: best 0.65, random 0.50-0.60,
+worst 0.35.
+
+The dominance gate now judges 32 situations instead of 30 and misses on one: the set piece's read
+`chain-scan`, `scan-far` best in 30 of 30 instances. It was already the
+best option every time; the rating change only moved the sample over the gate's 30-instance floor.
+It is not caused by this pass and is left for the odds work.

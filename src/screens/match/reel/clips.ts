@@ -109,9 +109,17 @@ const sideOfEvent = (session: MatchSession, eventId: string | undefined): 0 | 1 
 };
 
 /** What a chain did to the live rating, once the step has ended it (match tuning, P4). */
-export function endedRating(session: MatchSession, chainId: string | undefined): number | undefined {
+export function endedRating(
+  session: MatchSession,
+  chainId: string | undefined,
+): number | undefined {
+  return endedChain(session, chainId)?.rating;
+}
+
+/** The chain's summary, once a step has ended it. */
+export function endedChain(session: MatchSession, chainId: string | undefined) {
   if (!chainId || session.state.decisionChain?.id === chainId) return undefined;
-  return session.state.chains?.find((entry) => entry.id === chainId)?.rating;
+  return session.state.chains?.find((entry) => entry.id === chainId);
 }
 
 /**
@@ -152,7 +160,16 @@ export function outcomeClip(
     shotPath: timeline.strike !== null,
     goal: sideOfEvent(after, goalEventId),
     ...(goalEventId ? { goalEventId } : {}),
-    ...(found ? { beat: outcomeBeat(moment, found.outcome, endedRating(after, chain?.id)) } : {}),
+    ...(found
+      ? {
+          beat: outcomeBeat(
+            moment,
+            found.outcome,
+            endedRating(after, chain?.id),
+            endedChain(after, chain?.id)?.attempt,
+          ),
+        }
+      : {}),
   };
 }
 

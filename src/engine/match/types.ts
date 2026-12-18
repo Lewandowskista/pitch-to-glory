@@ -207,7 +207,14 @@ export interface MatchSetup {
 export type ChainKind = 'attack' | 'defence' | 'set-piece' | 'keeper' | 'shootout';
 /** How a chain ended, for the ticker, the report and the drought director. */
 export type ChainOutcome =
-  'goal' | 'assist' | 'chance' | 'stop' | 'won' | 'lost' | 'conceded' | 'foul' | 'card';
+  'goal' | 'assist' | 'chance' | 'attempt' | 'stop' | 'won' | 'lost' | 'conceded' | 'foul' | 'card';
+/**
+ * What a good attempt (outcome 'attempt': the finish failed, but the events after it hold
+ * something real) came to: a shot saved, a parried shot that won a corner, the woodwork, a
+ * blocked shot, a teammate's shot from your final ball, or (defending) the attacker's shot
+ * missing with nothing conceded.
+ */
+export type AttemptKind = 'saved' | 'corner' | 'woodwork' | 'blocked' | 'teammate' | 'missed';
 /** An i18n key with the names and numbers it refers to. */
 export interface KeyedLine {
   key: string;
@@ -270,7 +277,12 @@ export interface ChainSummary {
   minute: number;
   addedTime?: number;
   outcome: ChainOutcome;
-  /** Counts toward "a positive chain": a goal, an assist, a chance, a stop or a set piece won. */
+  /** On a good attempt: what it came to (the beat and the report say so). */
+  attempt?: AttemptKind;
+  /**
+   * Counts toward "a positive chain": a goal, an assist, a chance, a good attempt, a stop or a
+   * set piece won.
+   */
   positive: boolean;
   /** Planned length. */
   steps: 2 | 3;

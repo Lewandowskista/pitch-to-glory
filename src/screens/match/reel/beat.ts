@@ -1,3 +1,4 @@
+import type { AttemptKind } from '../../../engine/match/types';
 import type { ChoiceOutcome, DecisionOutcome, KeyMoment } from '../../../model/domain';
 import { t } from '../../../i18n';
 import { reelText as r } from '../../../i18n/reel';
@@ -75,19 +76,24 @@ export function outcomeBeat(
   outcome: DecisionOutcome,
   /** What the chain did to the live rating, when this step ended it. */
   chainRating?: number,
+  /** A finish that failed but left something real (engine `attempt`): said in place of the miss. */
+  attempt?: AttemptKind,
 ): OutcomeBeat {
   const choice = moment.choices.find((entry) => entry.id === outcome.input.choiceId);
   const meaning = choice?.outcome
     ? (OUTCOME_MEANING[choice.outcome] ?? 'success')
     : chanceMeaning(moment.situationId, outcome.input.choiceId);
-  const title = (outcome.success ? r.beat.success : r.beat.failure)[meaning];
+  const title = attempt
+    ? r.beat.attempt[attempt]
+    : (outcome.success ? r.beat.success : r.beat.failure)[meaning];
   const line = causeText(outcome, choice?.attributes ?? []);
   const rating =
     chainRating === undefined
       ? undefined
       : matchFormat(r.beat.rating, { amount: ratingAmount(chainRating) });
   return {
-    success: outcome.success,
+    // A good attempt reads as a good ending, whatever the step's roll was.
+    success: outcome.success || attempt !== undefined,
     title,
     cause: line,
     ...(rating ? { rating } : {}),

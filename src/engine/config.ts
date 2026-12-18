@@ -565,6 +565,14 @@ export const CONFIG = {
        * in the rating's decision credit: the move stopped, but something came of it.
        */
       foulWonCredit: 0.5,
+      /**
+       * A good attempt (match-22): a finish that failed but left something real in the match
+       * events (a shot saved, blocked or off the woodwork, a teammate's shot, a defender's
+       * attacker shooting wide) ends the chain as 'attempt', which counts as positive. Its
+       * finish step then rates +this many decision-credit points (before the chain's scale)
+       * instead of the miss's negative: small, so a clear loss still costs.
+       */
+      attemptRating: 0.03,
       /** Bands of an option's chance (`OutcomeBand`): likely at `likely` or more, even from `even`. */
       bands: { likely: 0.65, even: 0.4 },
       /**

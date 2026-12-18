@@ -168,6 +168,22 @@ export function creditDecision(
     R.error * par.conceded;
   addRating(session, 'par', round6(-expected * scale));
 }
+/**
+ * A failed finish that left something real (match-22 `attempt`): the miss's decision cost is
+ * taken back and `amount` is credited instead, on the same scale as any decision credit.
+ */
+export function creditAttempt(
+  session: MatchSession,
+  family: RatingFamily,
+  reference: number,
+  amount: number,
+): void {
+  addRating(
+    session,
+    family,
+    round6((R.decision[family] * reference + amount) * momentScale(session)),
+  );
+}
 export function finish(session: MatchSession): void {
   const s = session.state;
   s.match.status = 'finished';

@@ -14,6 +14,7 @@ import { clamp } from './decisions';
 import { OFF_ANIMATION, PARKED } from './parked';
 import type { Situation } from './situations';
 import { situationOf } from './situations22';
+import { FAILED_SHOTS, MISSED_SHOTS } from './shots';
 import { HEAT_COLUMNS, HEAT_ROWS, rules22, type MatchSession, type PlayState } from './types';
 import {
   FORMATION_SLOTS,
@@ -78,7 +79,7 @@ interface Actor {
   /** A stable personal offset from the shape, so teammates do not move in lockstep. */
   style: Spot;
 }
-type ShotVisual =
+export type ShotVisual =
   'goal' | 'catch' | 'parry' | 'block' | 'wide' | 'over' | 'smother' | 'punch' | 'woodwork';
 type PassStyle = 'short' | 'through' | 'cross' | 'long';
 interface Want {
@@ -139,33 +140,8 @@ const LINE_DEPTH = {
   midfield: [10, 84, 8, 66],
   attack: [28, 95, 22, 80],
 } as const;
-/**
- * Failed shots look like their commentary line (variant index → visual; null = seeded). Variants
- * from the fourth on exist only in match-22 (release 1.0, step 5.5).
- */
-const FAILED_SHOTS: Record<string, readonly (ShotVisual | null)[]> = {
-  shot: ['catch', 'block', 'wide', 'parry', 'catch', 'wide', 'block', 'over'],
-  placed: ['wide', 'parry', 'wide', 'catch', 'wide', 'parry', 'over', 'catch'],
-  long: ['over', 'catch', 'block'],
-  header: ['over', 'catch', 'wide'],
-  attempt: [null, 'catch', null],
-  penalty: ['parry', 'wide', 'over'],
-  'free-kick': ['over', 'catch', 'wide'],
-};
 /** The depth a shot is struck from at least (attack frame), once a move has brought the ball. */
 const SHOOTING_DEPTH = 62;
-/** A missed shot's line in match-22 names how it was missed (`missedShot`): drawn so. */
-const MISSED_SHOTS: Record<string, ShotVisual> = {
-  'attempt-held': 'catch',
-  'attempt-held-late': 'catch',
-  'attempt-parried': 'parry',
-  'attempt-wide': 'wide',
-  'attempt-wide-late': 'wide',
-  'attempt-over': 'over',
-  'attempt-blocked': 'block',
-  // Off the post or bar (release 1.0, step 5.3), the player's own shots included.
-  'attempt-woodwork': 'woodwork',
-};
 const KEEPER_SAVES: Record<string, ShotVisual> = {
   hold: 'catch',
   parry: 'parry',
