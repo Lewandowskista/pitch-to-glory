@@ -75,29 +75,30 @@ const reelEn = {
       success: 'It failed',
     },
     causeLine: '{cause} · {chance}%',
-    /** The factor's shift in points, when it is big enough to quote. */
-    points: '{cause} ({points} pts)',
-    /** A cause by its kind (engine/match/cause.ts) and what the factor is. */
+    /**
+     * A cause by its kind (engine/match/cause.ts) and what the factor is, in plain football
+     * language: short, no jargon, no numbers (the points live in the "Why?" panel).
+     */
     cause: {
       helped: {
         attribute: 'Your {attribute} did it',
-        read: 'You read it: {factor}',
+        read: 'Good read: {factor}',
         other: '{factor} helped',
       },
       despite: {
-        attribute: 'It came off despite your {attribute}',
-        read: 'It came off against the read: {factor}',
-        other: 'It came off despite {factor}',
+        attribute: 'Scrappy, but it came off',
+        read: 'Scrappy, but it came off',
+        other: 'Scrappy, but it came off',
       },
       cost: {
-        attribute: 'Your {attribute} fell short',
-        read: 'Against the read: {factor}',
+        attribute: 'Your {attribute} let you down',
+        read: 'Caught out: {factor}',
         other: '{factor} cost you',
       },
       unlucky: {
-        attribute: 'Unlucky: your {attribute} was good enough',
-        read: 'Unlucky: you read it right, {factor}',
-        other: 'Unlucky: {factor} was with you',
+        attribute: 'Unlucky: you did it right',
+        read: 'Unlucky: you read it right',
+        other: 'Unlucky: it was on',
       },
     },
     /** The chain's change to the live rating, on the beat that ends it. */

@@ -840,8 +840,33 @@ away 1.20, home wins 40.6%, draws 27.1%, away 32.3%, close upsets 24.2%, wide up
 ## Match tuning (engine `match-22`, DESIGN-PRINCIPLES section 4)
 
 - **Stakes chips** (`optionStakes.ts`): gain is the decision credit plus the goal, assist or stop credit if it comes off; cost is the decision error plus the expected concession. Both are in rating points, from the same constants the rating uses, so the chips are the rating the report later shows. The safer option pays less because credit scales with `1 - chance`.
-- **Cause** (`cause.ts`): the factor with the largest absolute contribution (at least `MINIMUM_SHIFT` 0.03, bookkeeping factors excluded); quoted in points from 5. Kinds: helped, despite, cost, unlucky, odds.
+- **Cause** (`cause.ts`): the factor with the largest absolute contribution (at least `MINIMUM_SHIFT` 0.03, bookkeeping factors excluded). Kinds: helped, despite, cost, unlucky, odds. The beat's line is plain football and carries no points ("Your finishing did it · 62%", "Scrappy, but it came off · 41%", "Caught out: Marker tight on you · 30%", "Unlucky: you did it right · 38%"; `reelText.beat.cause`); the factor's points stay in the "Why?" panel.
 - **Odds cap and floor**: `moments22.maximumOdds` 0.95; `chains.floor` 0.45 lifts the best finish option (factor "A clear sight of it") except `chains.hardFinishes` (edge of area, weak foot, goal line, penalty save), whose stakes line says it is a hard chance.
 - **First steps**: `FIRST_STEPS` maps each finishing situation to a lead-in situation; six new ones (chain-edge, -link, -loose, -split, -cross-def, -line). `chains.edgeSpread` 1.3 spreads what a lead-in option hands the next step so no option dominates (the highest-percentage option has the best EV in about 55% of cards, limit 60%).
 - **Defender counters** (`COUNTER_22`) are small (0 to 5 points) so every base option still wins in some read.
 - **Rating**: `chains.decisive` (penalty, penalty save and goal line x1.25; late in a close game x1.2; cap 1.5) multiplies a chain's decision credit; `rating22` retuned: chainSteps 10.5, defending .27, goalkeeping .2, goal 1.0, assist .92, repeat .7, hatTrick 1.4, stop 1.0, stopCap .95. Band target: mean 6.5 to 6.9, sd 0.7 to 1.0, at most 3% at 9+ or 5 and below.
+
+
+### Chain odds pass: attempt log (December 2026, not shipped)
+
+Goal: positive chains best >= 0.65 / random 0.50-0.60 / worst <= 0.35 (profile 100 matches,
+seed match-profile; baseline best 46 / random 36 / worst 26, striker 0.51 goals + 0.27 assists).
+Lead-in base odds scaled in `chainTable.ts` (budgets rebalance through the reference reach, goals
+a match held at 2.82-2.84). Results (best / random / worst; asserted misses):
+
+| Change | Best / random / worst | Asserted misses |
+| ------ | --------------------- | --------------- |
+| lead-in bases x1.15 | 52 / 42 / 33 | striker 0.59 goals (gate 0.35-0.55), 1 dominant (link-spin 62%) |
+| x1.30 | 57 / 47 / 40 | striker 0.61, 7 dominant lead-ins |
+| x1.45 | 60 / 52 / 49 | 12 dominant lead-ins |
+| safest x1.35, rest x1.10 | 57 / 41 / 28 | 10 dominant (the safe option) |
+| safest x1.40, rest x1.25 | 56 / 45 / 36 | 9 dominant, AM 9+ 5% |
+| x1.30 + non-shot finishes x1.25 | 61 / 51 / 42 | 10 dominant, AM mean 7.21 |
+| x1.40 with `edgeSpread` 1.0 | 61 / 51 / 43 | 10 dominant |
+
+Findings: a uniform lift makes failure cheaper, so the bold option (higher edge, lower base) wins
+more reads; the safe-heavy lift makes the safe one dominate. Lead-ins are only part of the
+losses: about a third of attack chains' negatives are failed non-shot finishes, and defenders'
+come from the budget's danger. Best >= 0.65 and worst <= 0.35 together need a wider spread than
+the reads give, and the striker goal gate, the lead-in band (0.6-0.75) and the dominance gate
+all move against a lift. Nothing was kept; the engine is unchanged.

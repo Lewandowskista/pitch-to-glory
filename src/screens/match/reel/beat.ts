@@ -1,8 +1,4 @@
-import type {
-  ChoiceOutcome,
-  DecisionOutcome,
-  KeyMoment,
-} from '../../../model/domain';
+import type { ChoiceOutcome, DecisionOutcome, KeyMoment } from '../../../model/domain';
 import { t } from '../../../i18n';
 import { reelText as r } from '../../../i18n/reel';
 import { matchFormat, matchLabel } from '../../../i18n/match';
@@ -31,8 +27,8 @@ const attributeName = (name: string) =>
 
 /**
  * The one-line reason, from the factor that moved the odds most (engine/match/cause.ts, which
- * the chain's stored line shares): named for what it did, with its size in points when it is
- * big enough to quote. "Your finishing fell short (−9 pts) · 41%".
+ * the chain's stored line shares): named for what it did in plain words, with the chance.
+ * "Your finishing let you down · 41%". The factor's size in points stays in "Why?".
  */
 export function causeText(
   outcome: Pick<DecisionOutcome, 'success' | 'probability' | 'factors'>,
@@ -45,23 +41,17 @@ export function causeText(
       cause: outcome.success ? r.beat.noneUp : r.beat.noneDown,
       chance,
     });
-  const family = cause.factor === 'match.factor.attribute' && attributes[0]
-    ? 'attribute'
-    : cause.factor.startsWith('match.read.')
-      ? 'read'
-      : 'other';
+  const family =
+    cause.factor === 'match.factor.attribute' && attributes[0]
+      ? 'attribute'
+      : cause.factor.startsWith('match.read.')
+        ? 'read'
+        : 'other';
   const text = matchFormat(r.beat.cause[cause.kind][family], {
     attribute: attributes[0] ? attributeName(attributes[0]).toLowerCase() : '',
     factor: matchLabel(cause.factor),
   });
-  const quoted =
-    cause.points === undefined
-      ? text
-      : matchFormat(r.beat.points, {
-          cause: text,
-          points: `${cause.points > 0 ? '+' : '−'}${Math.abs(cause.points)}`,
-        });
-  return matchFormat(r.beat.causeLine, { cause: quoted, chance });
+  return matchFormat(r.beat.causeLine, { cause: text, chance });
 }
 
 /** A chain step's named outcome (X1a) in the beat's words: "Past him", "Saved", "Won it". */

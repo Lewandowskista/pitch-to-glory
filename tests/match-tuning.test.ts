@@ -15,6 +15,7 @@ import { optionStakes } from '../src/engine/match/optionStakes';
 import { FIRST_STEPS } from '../src/engine/match/chainTable';
 import { FORMATION_SLOTS, FORMATIONS } from '../src/engine/selection/formations';
 import { ratingAmount } from '../src/screens/match/reel/card';
+import { causeText } from '../src/screens/match/reel/beat';
 import { ratingDrivers } from '../src/screens/match/reportData';
 import { onEngine } from './support/engines';
 import { MATCH_ENGINE_VERSION } from '../src/engine/match';
@@ -164,6 +165,22 @@ describe('causes (P3)', () => {
       kind: 'odds',
     });
     expect(causeOfResult([], true)).toEqual({ kind: 'odds' });
+  });
+  it('reads as short plain football on the beat: no points, no jargon, one chance', () => {
+    const cases: [ProbabilityFactor[], boolean][] = [
+      [[f('match.factor.attribute', 0.1)], true],
+      [[f('match.factor.attribute', 0.1)], false],
+      [[f('match.factor.attribute', -0.1)], true],
+      [[f('match.factor.attribute', -0.1)], false],
+      [[f('match.read.marker.tight', -0.26)], false],
+      [[], true],
+    ];
+    for (const [factors, success] of cases) {
+      const line = causeText({ success, probability: 0.3, factors }, ['finishing']);
+      expect(line).toMatch(/ · 30%$/);
+      expect(line).not.toMatch(/pts|the read|despite|[−+]\d/);
+      expect(line.split(' · ')[0]!.length).toBeLessThanOrEqual(40);
+    }
   });
   it('stores a cause on every answered step', () => {
     let n = 0;

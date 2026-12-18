@@ -399,10 +399,26 @@ const chainEn = {
     nerve: { still: 'Keeper still', restless: 'Keeper restless' },
     box: { open: 'Space at the near post', crowded: 'Packed six-yard box' },
     'run-up': { long: 'A long run-up', stutter: 'A stuttering run-up' },
-    support: { close: 'Teammates close by', stretched: 'Their line stretched', open: 'Open grass ahead' },
-    'screen': { crowded: 'Bodies in the way', space: 'Space to run into', rolling: 'The ball rolling at you' },
-    'second-ball': { bouncing: 'The ball is bouncing', dropping: 'It drops loose', contested: 'They are on it too' },
-    intent: { shooter: 'He wants to shoot', passer: 'He is looking square', dithering: 'He is holding it' },
+    support: {
+      close: 'Teammates close by',
+      stretched: 'Their line stretched',
+      open: 'Open grass ahead',
+    },
+    screen: {
+      crowded: 'Bodies in the way',
+      space: 'Space to run into',
+      rolling: 'The ball rolling at you',
+    },
+    'second-ball': {
+      bouncing: 'The ball is bouncing',
+      dropping: 'It drops loose',
+      contested: 'They are on it too',
+    },
+    intent: {
+      shooter: 'He wants to shoot',
+      passer: 'He is looking square',
+      dithering: 'He is holding it',
+    },
     'cross-type': { whipped: 'A whipped cross', floated: 'A floated ball', low: 'A low cut-back' },
     'run-timing': { early: 'A run too early', timed: 'A well-timed run', offside: 'Looks offside' },
     edge: {
@@ -507,9 +523,9 @@ const chainEn = {
   },
   causes: {
     helped: '{factor} helped · {chance}%',
-    despite: 'It came off despite {factor} · {chance}%',
+    despite: 'Scrappy, but it came off · {chance}%',
     cost: '{factor} cost you · {chance}%',
-    unlucky: 'Unlucky: {factor} was with you · {chance}%',
+    unlucky: 'Unlucky: it was on · {chance}%',
     odds: 'Just the odds · {chance}%',
   },
   drought: 'Coach: they’ll leave you more space today.',
