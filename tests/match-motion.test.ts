@@ -16,6 +16,7 @@ import { autoPlayCommand } from '../src/engine/career/matches';
 import { captureMoments } from '../src/engine/career/honours/moments';
 import { decodeClip } from '../src/engine/career/honours/clip';
 import type { Position, ReplayFrame } from '../src/model/domain';
+import { LEAD_INS } from '../src/engine/match/chainTable';
 
 const world = generateWorld('match-tests', { format: 'legacy' });
 const clubs = Object.values(world.clubs).slice(0, 4);
@@ -34,12 +35,8 @@ const DEFENSIVE = [
   'offside-line',
   'goal-line',
   'penalty-save',
-  // Decision chains' defending lead-in steps (match-22, X1a).
-  'chain-position',
-  'chain-engage',
-  'chain-set',
-  'chain-angle',
-  'chain-taker',
+  // Decision chains' defending lead-in steps (match-22, X1a, and the match tuning's), from the table.
+  ...LEAD_INS.filter((step) => step.phase === 'defence').map((step) => step.id),
 ];
 /** Sprint limit used by the engine (units per ms) plus rounding slack. */
 const RUN = 0.0085;
